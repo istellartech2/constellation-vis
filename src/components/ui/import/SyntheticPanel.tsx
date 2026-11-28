@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { cn } from "../../../lib/utils";
 import {
-  STARMIND_LTAN_HOURS,
   SYNTHETIC_COUNTS,
   SYNTHETIC_PRESETS,
   type SyntheticPreset,
@@ -29,7 +28,7 @@ export default function SyntheticPanel({ targets }: { targets: ImportTargets }) 
       name: `${info.label} ${count.toLocaleString()}機`,
       kind: "synthetic",
       detail: preset === "starmind"
-        ? `推定・実在しない · SSO LTAN ${STARMIND_LTAN_HOURS}:00 · 基準 ${targets.startText.replace("T", " ")} UTC`
+        ? `FCC公称軌道に基づく合成 · 低傾斜＋太陽同期系 · 基準 ${targets.startText.replace("T", " ")} UTC`
         : "負荷試験用 · 実在しない衛星",
       catalog: result.catalog,
     });
@@ -60,10 +59,9 @@ export default function SyntheticPanel({ targets }: { targets: ImportTargets }) 
           <details className="rounded-md border border-line px-3 py-2 text-xs text-fg-muted">
             <summary className="cursor-pointer text-fg">推定の根拠と仮定</summary>
             <ul className="mt-2 list-disc space-y-1 pl-4 leading-relaxed">
-              <li>公開情報: SpaceXのFCC申請（2026年1月）は最大100万機、高度500–2,000 km、幅50 km以下の狭いシェル、太陽同期軌道の傾斜角を含むと報じられています。</li>
-              <li>「常に日照下に置く」との説明から、明け方・夕方の境界（ターミネーター）に沿うドーン・ダスク太陽同期軌道（昇交点通過地方時 {STARMIND_LTAN_HOURS}:00）と仮定しました。軌道面は太陽方向にほぼ固定され、地球の昼夜境界に沿ったリング状に見えます。</li>
-              <li>仮定: 500–2,000 kmに50 km刻みで31シェル・均等配分、軌道面は昼夜境界の±8°に分散、傾斜角は各高度の太陽同期条件（約97.4°〜105°）から算出。シェル内の面数・位相は公表されていません。</li>
-              <li>報道で言及される傾斜角30°のシェルは記述が不明確なため含めていません。</li>
+              <li>FCCの2026年11月25日付決定書にある公称高度550–1,002 kmの6群を使います。600 km超での配備には最終デブリ対策を含む変更申請が必要です。 <a href="https://docs.fcc.gov/public/attachments/DA-26-1273A1.pdf" target="_blank" rel="noopener noreferrer" className="text-brand-text hover:underline">FCC決定書</a></li>
+              <li>SpaceXの代表構成の収容機数に比例して配分します。低傾斜群の軌道面は全周に広げ、高傾斜群は開始時刻の昼夜境界に合わせます。</li>
+              <li>円軌道とし、最下段の低傾斜群（26–32°）は30°で代表します。高傾斜群は公称傾斜角を使うため、時刻を進めると昼夜境界からずれる場合があります。</li>
             </ul>
           </details>
         )}

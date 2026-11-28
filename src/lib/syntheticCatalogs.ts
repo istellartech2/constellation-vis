@@ -11,8 +11,7 @@ import { createCatalog, setCatalogRow, type SatelliteCatalog } from "./satellite
 const MU_KM3_S2 = 398600.4418;
 const EARTH_RADIUS_KM = 6378.137;
 const DEG = Math.PI / 180;
-/** Mean Sun motion in right ascension, rad/min (one tropical year per revolution). */
-const SUN_RATE_RAD_MIN = (2 * Math.PI) / (365.2422 * 1440);
+const REV_DAY_TO_RAD_MIN = (2 * Math.PI) / 1440;
 
 export type SyntheticPreset = "starmind" | "walker-mix";
 
@@ -29,7 +28,7 @@ export const SYNTHETIC_PRESETS: readonly SyntheticPresetInfo[] = [
   {
     id: "starmind",
     label: "SpaceX Starmind 推定",
-    summary: "軌道AIデータセンター構想（FCC申請 最大100万機）。ドーン・ダスク太陽同期 500–2,000 km、50 km 刻みのシェル",
+    summary: "FCC決定書の公称軌道550–1,002 km。低傾斜・太陽同期系の6群（最大100万機）",
     satnumBase: 700_000_000,
   },
   {
@@ -48,22 +47,16 @@ function meanMotionRevDay(altKm: number): number {
   return (Math.sqrt(MU_KM3_S2 / a ** 3) * 86400) / (2 * Math.PI);
 }
 
-/**
- * Sun-synchronous inclination (deg) for a circular orbit at `altKm`, solved
- * against the same SGP4 secular node rate the GPU J2 layer applies, so the
- * drawn planes stay locked to the Sun over long simulated spans.
- */
-export function sunSynchronousInclinationDeg(altKm: number): number {
-  const n = (meanMotionRevDay(altKm) * 2 * Math.PI) / 1440;
-  // raanDot grows monotonically from negative (prograde) to positive past 90°.
-  let lo = 90 * DEG;
-  let hi = 180 * DEG;
-  for (let k = 0; k < 60; k++) {
-    const mid = (lo + hi) / 2;
-    if (j2SecularRates(n, 0, mid).raanDot < SUN_RATE_RAD_MIN) lo = mid;
-    else hi = mid;
+/** Match the circular radius after the J2 propagator's un-Kozai correction. */
+function j2MeanMotionRevDay(altKm: number, inclinationDeg: number): number {
+  const radiusKm = EARTH_RADIUS_KM + altKm;
+  const inclination = inclinationDeg * DEG;
+  let motion = meanMotionRevDay(altKm);
+  for (let i = 0; i < 4; i++) {
+    const { semiMajorAxisKm } = j2SecularRates(motion * REV_DAY_TO_RAD_MIN, 0, inclination);
+    motion *= (semiMajorAxisKm / radiusKm) ** 1.5;
   }
-  return ((lo + hi) / 2) / DEG;
+  return motion;
 }
 
 /** Right ascension of the Sun (deg, 0–360) at `epochMs`. */
@@ -84,77 +77,62 @@ function mulberry32(seed: number) {
   };
 }
 
-/**
- * Starmind estimate, from public reporting only (see docs/synthetic-catalogs.md):
- * - FCC filing (SAT-LOA-20260108-00016, Jan 2026): up to 1,000,000 satellites,
- *   500–2,000 km, narrow shells of up to 50 km, sun-synchronous inclinations.
- * - "remain constantly in the sunlight" → dawn–dusk (terminator) SSO, LTAN 18:00.
- * Assumed here (not published): one shell every 50 km from 500 to 2,000 km with
- * equal shares, planes spread ±STARMIND_RAAN_SPREAD_DEG around the terminator.
- * Layout inside a shell, chosen so the drawn satellites can never collide
- * under the secular J2 model the GPU layer uses:
- * - every orbit plane gets its own altitude (spread evenly over the shell,
- *   assigned to planes in shuffled order) and the orbits are circular, so
- *   satellites in different planes always sit at different radii;
- * - satellites in one plane share one orbit and are equally spaced, and with
- *   identical rates that spacing never changes.
- * Each plane also gets a random node inside its RAAN slot and a random phase
- * origin, so slots do not line up across planes (at 10^5–10^6 satellites an
- * aligned Walker lattice reads as stripes).
- */
-export const STARMIND_SHELL_ALTITUDES_KM = Array.from({ length: 31 }, (_, k) => 500 + 50 * k);
-export const STARMIND_LTAN_HOURS = 18;
-export const STARMIND_RAAN_SPREAD_DEG = 8;
-/** Plane altitudes span ±this (km) around the shell centre, leaving a gap between shells. */
-export const STARMIND_ALTITUDE_HALF_WIDTH_KM = 20;
+// Nominal orbits from FCC DA 26-1273, Grant, and SpaceX's May 29, 2026
+// supplement, Table 1. See docs/synthetic-catalogs.md for model assumptions.
+const STARMIND_GROUPS = [
+  { minAltKm: 550, maxAltKm: 568, incDeg: 30, shells: 10, planesPerShell: 30, satsPerPlane: 333, twilight: false },
+  { minAltKm: 565, maxAltKm: 585, incDeg: 97.7, shells: 10, planesPerShell: 2, satsPerPlane: 4999, twilight: true },
+  { minAltKm: 686, maxAltKm: 718, incDeg: 30, shells: 25, planesPerShell: 30, satsPerPlane: 333, twilight: false },
+  { minAltKm: 707, maxAltKm: 744, incDeg: 97.2, shells: 22, planesPerShell: 2, satsPerPlane: 5565, twilight: true },
+  { minAltKm: 946, maxAltKm: 978, incDeg: 30, shells: 25, planesPerShell: 30, satsPerPlane: 333, twilight: false },
+  { minAltKm: 967, maxAltKm: 1002, incDeg: 99.4, shells: 22, planesPerShell: 2, satsPerPlane: 5770, twilight: true },
+] as const;
 
-function starmindCatalog(count: number, epochMs: number, satnumBase: number, seed = 7): SatelliteCatalog {
+const STARMIND_CAPACITY = STARMIND_GROUPS.reduce(
+  (sum, group) => sum + group.shells * group.planesPerShell * group.satsPerPlane,
+  0,
+);
+
+function starmindCatalog(count: number, epochMs: number, satnumBase: number): SatelliteCatalog {
   const cat = createCatalog(count);
-  const rand = mulberry32(seed);
-  // LTAN 18:00 → ascending node 6 h (90°) east of the mean Sun.
-  const raanCenter = sunRightAscensionDeg(epochMs) + (STARMIND_LTAN_HOURS - 12) * 15;
-  const shells = STARMIND_SHELL_ALTITUDES_KM;
-  const dh = STARMIND_ALTITUDE_HALF_WIDTH_KM;
+  const rand = mulberry32(7);
+  const sunRa = sunRightAscensionDeg(epochMs);
+  let capacityThroughPlane = 0;
   let row = 0;
-  shells.forEach((altKm, s) => {
-    const n = Math.floor(count / shells.length) + (s < count % shells.length ? 1 : 0);
-    if (n <= 0) return;
-    // SSO inclination is smooth in altitude: interpolate across the shell
-    // instead of solving it per plane.
-    const incLo = sunSynchronousInclinationDeg(altKm - dh);
-    const incHi = sunSynchronousInclinationDeg(altKm + dh);
-    const perPlane = Math.ceil(n / Math.max(1, Math.round(Math.sqrt(n / 4))));
-    const planes = Math.ceil(n / perPlane);
-    const planeWidth = (2 * STARMIND_RAAN_SPREAD_DEG) / planes;
-    // Shuffled altitude levels so altitude does not step with RAAN.
-    const level = Array.from({ length: planes }, (_, i) => i);
-    for (let i = planes - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [level[i], level[j]] = [level[j], level[i]];
-    }
-    for (let p = 0; p < planes; p++) {
-      const u = (level[p] + 0.5) / planes;
-      const planeAltKm = altKm + dh * (2 * u - 1);
-      const mm = meanMotionRevDay(planeAltKm);
-      const inclinationDeg = incLo + (incHi - incLo) * u;
-      const raanDeg = raanCenter - STARMIND_RAAN_SPREAD_DEG + planeWidth * (p + rand());
-      const phase0 = rand() * 360;
-      const inPlane = Math.min(perPlane, n - p * perPlane);
-      for (let j = 0; j < inPlane; j++) {
-        setCatalogRow(cat, row, {
-          satnum: satnumBase + row,
-          epochMs,
-          meanMotionRevDay: mm,
-          eccentricity: 0,
-          inclinationDeg,
-          raanDeg: ((raanDeg % 360) + 360) % 360,
-          argPerigeeDeg: 0,
-          meanAnomalyDeg: (phase0 + (360 * j) / inPlane) % 360,
-        });
-        row++;
+  for (const group of STARMIND_GROUPS) {
+    const shellWidth = (group.maxAltKm - group.minAltKm) / group.shells;
+    const nodeStep = 360 / group.planesPerShell;
+    for (let s = 0; s < group.shells; s++) {
+      const shellAltKm = group.minAltKm + (s + 0.5) * shellWidth;
+      const firstNode = group.twilight ? sunRa - 90 : rand() * nodeStep;
+      for (let p = 0; p < group.planesPerShell; p++) {
+        // Round the cumulative allocation so all planes add up to count.
+        capacityThroughPlane += group.satsPerPlane;
+        const endRow = Math.round(count * capacityThroughPlane / STARMIND_CAPACITY);
+        const inPlane = endRow - row;
+        if (inPlane === 0) continue;
+
+        // Give nearby planes distinct radii within the central half of the shell.
+        const planeAltKm = shellAltKm + shellWidth * ((p + 0.5) / group.planesPerShell - 0.5) / 2;
+        const mm = j2MeanMotionRevDay(planeAltKm, group.incDeg);
+        const raanDeg = ((firstNode + nodeStep * p) % 360 + 360) % 360;
+        const phase0 = rand() * 360;
+        for (let j = 0; j < inPlane; j++) {
+          setCatalogRow(cat, row, {
+            satnum: satnumBase + row,
+            epochMs,
+            meanMotionRevDay: mm,
+            eccentricity: 0,
+            inclinationDeg: group.incDeg,
+            raanDeg,
+            argPerigeeDeg: 0,
+            meanAnomalyDeg: (phase0 + (360 * j) / inPlane) % 360,
+          });
+          row++;
+        }
       }
     }
-  });
+  }
   return cat;
 }
 
