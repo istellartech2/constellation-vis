@@ -16,6 +16,7 @@
 | コンステレーション設計方式（6 方式）と TOML | [constellation-patterns.md](constellation-patterns.md) | 解析側から見た `shellRanges` 等の意味（§11） |
 | ミッション駆動の設計オプティマイザ | [constellation-design.md](constellation-design.md) | 「解析的カバレッジ」と「サンプリングカバレッジ」の使い分け（§11） |
 | 衛星の姿勢（5 モード）、機体座標、太陽電池パネル入射 | [satellite-attitude.md](satellite-attitude.md) | FOV 判定への組み込みと既定値（§1.2, §3.1.1） |
+| 軌道計算機・RF 回線設計・近接接近評価 | [mission-analysis-tools.md](mission-analysis-tools.md) | 位置づけ（§14 の限界表） |
 | CLI（`constelation-cli`）の使い方 | [constelation-cli-SKILLS.md](constelation-cli-SKILLS.md) | 解析エンジンとの関係（§12） |
 | **座標系・時刻系、プロパゲータ、可視性、リンク幾何、デューティ、日照** | **（本ドキュメント）** | §1〜§6, §10 |
 
@@ -685,7 +686,8 @@ Worker 越しに渡すものはすべて structured-clone 可能なプレーン�
 
 | 対象 | 結果に含まれないもの・解釈の注意 | 詳細 |
 | --- | --- | --- |
-| 地上リンク | RF リンクバジェット（EIRP、G/T、自由空間・降雨損失など）、変調・符号化、干渉、容量・ビーム割当・ハンドオーバを評価しない | §5・§6 |
+| 地上リンク | 局アクセス・リンク幾何・デューティは RF リンクバジェットを含まない。回線バジェット（EIRP、G/T、自由空間・大気ガス・降雨損失、Eb/N0 マージン）は「RF回線設計」で 1 衛星 × 1 局ずつ評価する。変調・符号化の詳細、干渉、容量・ビーム割当・ハンドオーバは評価しない | §5・§6・[ミッション解析ツール](mission-analysis-tools.md#2-rf-回線設計) |
+| 衛星間の接近 | 「近接接近評価」は SGP4 による TCA と、RIC 対角 1σ の 2D Pc。運用の共分散（CDM）・長時間遭遇・回避噴射計画は扱わない | [ミッション解析ツール](mission-analysis-tools.md#3-近接接近評価) |
 | 距離・Doppler | 真空中の幾何遅延と一次 Doppler。大気屈折、機器遅延、相対論補正、Doppler レートは含まない | §5 |
 | 可用性 | 有限サンプルの評価。局アクセスは 1 機以上、設計は指定 fold 以上を数える。「全球アクセス」は単一経線 | §3・§4・[設計指標](constellation-design.md#availability-metrics) |
 | 通信経路 | 単一 A/B 間の経路コスト。帯域・輻輳・冗長経路・パケット動作を扱わず、地上リンクのデューティとも統合しない | [ISL の制限](isl-routing.md#limitations) |
@@ -731,6 +733,9 @@ RGT/J2 補正と J3 は [RGT §4.1](RGTorbit.md#implemented-rates)・[摂動モ�
 | `src/lib/constellationDesign/coverageKernel.ts` | `accumulateCoverage`, `accumulateGaps`, `buildRegionGrid` | `tests/constellationDesign-kernel.test.ts` |
 | `src/lib/constellationDesign/enumerate.ts` | `runDesign`, `enumerateAnalytic`, `rankCandidates` | `tests/constellationDesign-enumerate.test.ts` |
 | `src/lib/constellationDesign/starSizing.ts` | `enumerateStarCandidates` | `tests/constellationDesign-starSizing.test.ts` |
+| `src/lib/orbitalCalculator/core.ts`, `registry.ts` | `hohmannTransfer`, `sunSynchronousInclination`, `missionRecoveryFromIntrackImpulse`, `rvToRobustElements`, `dragLifetimeRange` 他, `CALCULATORS` | `tests/orbitalCalculator.test.ts` |
+| `src/lib/linkBudget.ts` | `computeLinkLedger`, `p838RainCoefficients`, `p618RainAttenuationDb`, `evaluateLinkBudgetTimeline` | `tests/linkBudget.test.ts` |
+| `src/lib/conjunction.ts` | `screenSampledPair`, `assessConjunction`, `collisionProbability2d`, `encounterGeometry` | `tests/conjunction.test.ts` |
 | `src/lib/config.ts`, `tomlParsers.ts` | `parseConfigBundle`, `buildConfigBundle` | `tests/constellationParser.test.ts`, `constellationSerializer.test.ts` |
 
 検証コマンド: `bun run test`（Bun ネイティブテストランナー）、`bun run lint`、`bun run build`。ISL は `scripts/analysis/verify-isl-routing.ts` / `scripts/analysis/bench-isl.ts` に数値検証・ベンチもある。
@@ -745,5 +750,7 @@ RGT/J2 補正と J3 は [RGT §4.1](RGTorbit.md#implemented-rates)・[摂動モ�
 - [constellation-patterns.md](constellation-patterns.md) — 6 設計方式と TOML スキーマ
 - [constellation-design.md](constellation-design.md) — ミッション駆動オプティマイザ（2 段パイプライン）
 - [satellite-attitude.md](satellite-attitude.md) — 衛星の姿勢モード、機体座標、タイブレーク、UI
+- [mission-analysis-tools.md](mission-analysis-tools.md) — 軌道計算機・RF 回線設計・近接接近評価の式と限界
+- [oel-survey.md](oel-survey.md) — Orbital Engineering Lab の調査と今後の候補
 - [constelation-cli-SKILLS.md](constelation-cli-SKILLS.md) — CLI エージェント向けガイド（`dist/SKILLS.md` の元）
 - `AGENTS.md` — プロジェクト運用ルール

@@ -234,7 +234,7 @@ export function normalizeVisibilityCriteria(
   };
 }
 
-function computeOffNadirAngleRad(
+export function computeOffNadirAngleRad(
   satelliteEcf: satellite.EcfVec3<number>,
   stationEcf: { x: number; y: number; z: number },
 ): number | null {
