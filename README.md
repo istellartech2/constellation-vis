@@ -8,10 +8,10 @@ Design satellite constellations, explore their orbits in 3D, and evaluate how th
 
 - **Build a constellation** — define satellites from TLEs or orbital elements, import data from CelesTrak, or design a constellation from a pattern or mission requirements.
 - **See the geometry** — explore orbits, ground stations, sensor fields of view, and satellite links around a 3D Earth.
-- **Analyze a mission** — evaluate ground access, satellite-to-satellite routes, orbital lifetime, propellant, and power.
+- **Analyze a mission** — evaluate ground access, RF link budgets, satellite-to-satellite routes, close approaches and collision probability, orbital lifetime, propellant, and power, or run quick orbital-mechanics calculations.
 - **Work with your tools** — save scenarios as TOML, run ground-link analysis from the CLI, or connect an AI to a temporary session.
 
-Satellite positions use `satellite.js` SGP4/SDP4. Access and link results describe geometric opportunities; they are not a radio link budget or an operating schedule. See the [calculation overview](docs/how-it-works.md) for model assumptions and limitations.
+Satellite positions use `satellite.js` SGP4/SDP4. Access and link results describe geometric opportunities; the separate RF link-budget analysis estimates Eb/N0 margins for one satellite and station at a time. None of them is an operating schedule. See the [calculation overview](docs/how-it-works.md) for model assumptions and limitations.
 
 ## Get started
 
@@ -36,6 +36,7 @@ bun run build:cli  # Bun-powered CLI in dist/
 - [Calculation overview](docs/how-it-works.md) · [Models and implementation](docs/analysis-implementation.md)
 - [Scenario comparison](docs/constellation-comparison.md)
 - [Constellation patterns](docs/constellation-patterns.md) · [Mission-driven design](docs/constellation-design.md) · [ISL routing](docs/isl-routing.md)
+- [Mission analysis tools](docs/mission-analysis-tools.md) (orbital calculator, RF link budget, conjunctions)
 - [CLI guide](docs/constelation-cli-SKILLS.md) · [AI session API](public/ai-api.md) · [Deployment](docs/deployment.md)
 - [Contributing](docs/CONTRIBUTING.md) · [Releasing](docs/releasing.md)
 

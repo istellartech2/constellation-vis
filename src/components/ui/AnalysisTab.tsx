@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useState, useRef, type Dispatch, type SetStateAction } from "react";
 import { Dialog, DialogContent, DialogTitle } from "./dialog";
-import { Radio, Globe2, Rocket, Sun, Columns3 } from "lucide-react";
+import { Radio, Globe2, Rocket, Sun, Columns3, Calculator, SignalHigh, ShieldAlert } from "lucide-react";
 import StationAccessAnalysis from "../analysis/StationAccessAnalysis";
 import GlobalAccessAnalysis from "../analysis/GlobalAccessAnalysis";
 import OrbitMaintenanceAnalysis from "../analysis/OrbitMaintenanceAnalysis";
@@ -16,6 +16,9 @@ import type { IslSettings, IslShellRange } from "../../lib/isl/types";
 
 import { type ComparisonDocument, type ComparisonScenario } from "../../lib/constellationComparison";
 const ConstellationComparisonAnalysis = lazy(() => import("../analysis/ConstellationComparisonAnalysis"));
+const OrbitalCalculator = lazy(() => import("../analysis/OrbitalCalculator"));
+const LinkBudgetAnalysis = lazy(() => import("../analysis/LinkBudgetAnalysis"));
+const ConjunctionAnalysis = lazy(() => import("../analysis/ConjunctionAnalysis"));
 
 interface Props {
   comparison: ComparisonDocument;
@@ -59,6 +62,9 @@ export type AnalysisType =
   | "軌道寿命・推進剤設計"
   | "日照・電力成立性評価"
   | "ISL経路タイムライン解析"
+  | "軌道計算機"
+  | "RF回線設計"
+  | "近接接近評価"
   | "";
 
 export default function AnalysisTab({
@@ -176,6 +182,16 @@ export default function AnalysisTab({
           islShellRanges={islShellRanges}
           startTime={startTime}
         />;
+      case "軌道計算機":
+        return <Suspense fallback={<p className="p-4">読み込み中…</p>}><OrbitalCalculator /></Suspense>;
+      case "RF回線設計":
+        return <Suspense fallback={<p className="p-4">読み込み中…</p>}>
+          <LinkBudgetAnalysis satText={satText} constText={constText} gsText={gsText} startTime={startTime} />
+        </Suspense>;
+      case "近接接近評価":
+        return <Suspense fallback={<p className="p-4">読み込み中…</p>}>
+          <ConjunctionAnalysis satText={satText} constText={constText} startTime={startTime} />
+        </Suspense>;
       default:
         return null;
     }
@@ -200,6 +216,12 @@ export default function AnalysisTab({
           subtitle="選択した経線上の緯度別アクセスを評価"
           onClick={() => handleAnalysisClick("全球アクセス設計")}
         />
+        <EntryButton
+          icon={<SignalHigh className="h-4 w-4" />}
+          title="RF回線設計"
+          subtitle="Eb/N0 マージン・降雨減衰・パスごとのデータ量"
+          onClick={() => handleAnalysisClick("RF回線設計")}
+        />
       </PanelSection>
 
       <PanelSection title="軌道・電力" icon={<Rocket />}>
@@ -214,6 +236,18 @@ export default function AnalysisTab({
           title="日照・電力成立性評価"
           subtitle="日陰時間と発電量から電力収支を確認"
           onClick={() => handleAnalysisClick("日照・電力成立性評価")}
+        />
+        <EntryButton
+          icon={<ShieldAlert className="h-4 w-4" />}
+          title="近接接近評価"
+          subtitle="衛星どうしの最接近（TCA）と衝突確率"
+          onClick={() => handleAnalysisClick("近接接近評価")}
+        />
+        <EntryButton
+          icon={<Calculator className="h-4 w-4" />}
+          title="軌道計算機"
+          subtitle="ΔV・SSO・食・回帰・寿命などの概算"
+          onClick={() => handleAnalysisClick("軌道計算機")}
         />
       </PanelSection>
 
