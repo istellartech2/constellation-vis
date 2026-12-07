@@ -1,0 +1,5306 @@
+{
+ "source": "https://github.com/adamcohen8/orbital-engineering-lab",
+ "commit": "337f79bd6e6f5c178135859c4ac539d9e496cb43",
+ "generator": "tests/generate_oel_reference_data.py",
+ "numeric_backend": "python",
+ "cases": [
+  {
+   "group": "orbitalCalculator",
+   "fn": "circular_orbit_from_altitude",
+   "args": {
+    "altitude_km": 200.0
+   },
+   "out": {
+    "altitude_km": 200.0,
+    "radius_km": 6578.137,
+    "velocity_km_s": 7.784261745636279,
+    "period_s": 5309.643367296096,
+    "mean_motion_rad_s": 0.001183353546093108,
+    "escape_velocity_km_s": 11.008608533740889
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "circular_orbit_from_altitude",
+   "args": {
+    "altitude_km": 550.0
+   },
+   "out": {
+    "altitude_km": 550.0,
+    "radius_km": 6928.137,
+    "velocity_km_s": 7.585088532304368,
+    "period_s": 5738.992817174476,
+    "mean_motion_rad_s": 0.0010948236924738018,
+    "escape_velocity_km_s": 10.726935074185471
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "circular_orbit_from_altitude",
+   "args": {
+    "altitude_km": 800.0
+   },
+   "out": {
+    "altitude_km": 800.0,
+    "radius_km": 7178.137,
+    "velocity_km_s": 7.451831330682018,
+    "period_s": 6052.413551769736,
+    "mean_motion_rad_s": 0.0010381288808895704,
+    "escape_velocity_km_s": 10.538480932367259
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "circular_orbit_from_altitude",
+   "args": {
+    "altitude_km": 20200.0
+   },
+   "out": {
+    "altitude_km": 20200.0,
+    "radius_km": 26578.137,
+    "velocity_km_s": 3.872635478397321,
+    "period_s": 43121.88968524264,
+    "mean_motion_rad_s": 0.00014570755950265893,
+    "escape_velocity_km_s": 5.476733615676711
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "altitude_from_period",
+   "args": {
+    "period_s": 5400.0
+   },
+   "out": {
+    "period_s": 5400.0,
+    "semi_major_axis_km": 6652.555699658553,
+    "altitude_km": 274.4186996585531,
+    "mean_motion_rad_s": 0.0011635528346628863
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "altitude_from_period",
+   "args": {
+    "period_s": 6000.0
+   },
+   "out": {
+    "period_s": 6000.0,
+    "semi_major_axis_km": 7136.635453908901,
+    "altitude_km": 758.498453908901,
+    "mean_motion_rad_s": 0.0010471975511965976
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "altitude_from_period",
+   "args": {
+    "period_s": 43082.0
+   },
+   "out": {
+    "period_s": 43082.0,
+    "semi_major_axis_km": 26561.7438247676,
+    "altitude_km": 20183.6068247676,
+    "mean_motion_rad_s": 0.0001458424703398075
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "geosynchronous_orbit",
+   "args": {},
+   "out": {
+    "period_s": 86164.0905,
+    "semi_major_axis_km": 42164.16961350806,
+    "altitude_km": 35786.032613508054,
+    "circular_velocity_km_s": 3.074660098745219,
+    "mean_motion_rad_s": 7.292115857915991e-05
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "vis_viva_velocity",
+   "args": {
+    "radius_km": 7000.0,
+    "semi_major_axis_km": 8000.0
+   },
+   "out": {
+    "radius_km": 7000.0,
+    "semi_major_axis_km": 8000.0,
+    "velocity_km_s": 8.00379817593319
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "apogee_perigee_from_elements",
+   "args": {
+    "semi_major_axis_km": 7000.0,
+    "eccentricity": 0.01
+   },
+   "out": {
+    "semi_major_axis_km": 7000.0,
+    "eccentricity": 0.01,
+    "perigee_radius_km": 6930.0,
+    "apogee_radius_km": 7070.0,
+    "perigee_altitude_km": 551.8630000000003,
+    "apogee_altitude_km": 691.8630000000003
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "apogee_perigee_from_elements",
+   "args": {
+    "semi_major_axis_km": 24500.0,
+    "eccentricity": 0.73
+   },
+   "out": {
+    "semi_major_axis_km": 24500.0,
+    "eccentricity": 0.73,
+    "perigee_radius_km": 6615.0,
+    "apogee_radius_km": 42385.0,
+    "perigee_altitude_km": 236.86300000000028,
+    "apogee_altitude_km": 36006.863
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "elements_from_apogee_perigee_altitudes",
+   "args": {
+    "perigee_altitude_km": 300.0,
+    "apogee_altitude_km": 600.0
+   },
+   "out": {
+    "perigee_altitude_km": 300.0,
+    "apogee_altitude_km": 600.0,
+    "perigee_radius_km": 6678.137,
+    "apogee_radius_km": 6978.137,
+    "semi_major_axis_km": 6828.137,
+    "eccentricity": 0.021967924779482312
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "apogee_perigee_velocities_from_altitudes",
+   "args": {
+    "perigee_altitude_km": 300.0,
+    "apogee_altitude_km": 600.0
+   },
+   "out": {
+    "perigee_altitude_km": 300.0,
+    "apogee_altitude_km": 600.0,
+    "semi_major_axis_km": 6828.137,
+    "eccentricity": 0.021967924779482312,
+    "perigee_velocity_km_s": 7.810158692218795,
+    "apogee_velocity_km_s": 7.4743889004153905
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "elements_from_apogee_perigee_altitudes",
+   "args": {
+    "perigee_altitude_km": 200.0,
+    "apogee_altitude_km": 35786.0
+   },
+   "out": {
+    "perigee_altitude_km": 200.0,
+    "apogee_altitude_km": 35786.0,
+    "perigee_radius_km": 6578.137,
+    "apogee_radius_km": 42164.137,
+    "semi_major_axis_km": 24371.137000000002,
+    "eccentricity": 0.7300849361275183
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "apogee_perigee_velocities_from_altitudes",
+   "args": {
+    "perigee_altitude_km": 200.0,
+    "apogee_altitude_km": 35786.0
+   },
+   "out": {
+    "perigee_altitude_km": 200.0,
+    "apogee_altitude_km": 35786.0,
+    "semi_major_axis_km": 24371.137000000002,
+    "eccentricity": 0.7300849361275183,
+    "perigee_velocity_km_s": 10.238849114100171,
+    "apogee_velocity_km_s": 1.5973895586877438
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "classical_coe_to_rv",
+   "args": {
+    "semi_major_axis_km": 7000.0,
+    "eccentricity": 0.01,
+    "inclination_deg": 98.0,
+    "raan_deg": 40.0,
+    "argp_deg": 30.0,
+    "true_anomaly_deg": 60.0
+   },
+   "out": {
+    "position_eci_km": [
+     623.0334260398596,
+     -742.5023237892783,
+     6896.699794570024
+    ],
+    "velocity_eci_km_s": [
+     -5.803959259310434,
+     -4.8819734315818994,
+     0.06471798553673895
+    ],
+    "radius_km": 6964.4776119402995,
+    "speed_km_s": 7.584444349328354,
+    "semi_major_axis_km": 7000.000000000001,
+    "eccentricity": 0.010000000000000012,
+    "inclination_deg": 97.99999999999999,
+    "raan_deg": 40.00000000000001,
+    "argp_deg": 30.000000000001148,
+    "true_anomaly_deg": 59.999999999998835,
+    "argument_of_latitude_deg": null,
+    "longitude_of_perigee_deg": null,
+    "true_longitude_deg": null,
+    "perigee_altitude_km": 551.8629999999994,
+    "apogee_altitude_km": 691.8629999999994,
+    "period_s": 5828.516639879384,
+    "notes": []
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "rv_to_robust_elements",
+   "args": {
+    "r": [
+     623.0334260398596,
+     -742.5023237892783,
+     6896.699794570024
+    ],
+    "v": [
+     -5.803959259310434,
+     -4.8819734315818994,
+     0.06471798553673895
+    ]
+   },
+   "out": {
+    "position_eci_km": [
+     623.0334260398596,
+     -742.5023237892783,
+     6896.699794570024
+    ],
+    "velocity_eci_km_s": [
+     -5.803959259310434,
+     -4.8819734315818994,
+     0.06471798553673895
+    ],
+    "radius_km": 6964.4776119402995,
+    "speed_km_s": 7.584444349328354,
+    "specific_angular_momentum_km2_s": 52819.73182619304,
+    "specific_energy_km2_s2": -28.471460107142853,
+    "semi_major_axis_km": 7000.000000000001,
+    "semi_latus_rectum_km": 6999.299999999999,
+    "eccentricity": 0.010000000000000012,
+    "perigee_radius_km": 6929.999999999999,
+    "perigee_altitude_km": 551.8629999999994,
+    "apogee_radius_km": 7069.999999999999,
+    "apogee_altitude_km": 691.8629999999994,
+    "period_s": 5828.516639879384,
+    "inclination_deg": 97.99999999999999,
+    "raan_deg": 40.00000000000001,
+    "argp_deg": 30.000000000001148,
+    "true_anomaly_deg": 59.999999999998835,
+    "argument_of_latitude_deg": null,
+    "longitude_of_perigee_deg": null,
+    "true_longitude_deg": null,
+    "v_infinity_km_s": null,
+    "turning_angle_deg": null,
+    "notes": []
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "classical_coe_to_rv",
+   "args": {
+    "semi_major_axis_km": 7000.0,
+    "eccentricity": 0.0,
+    "inclination_deg": 51.6,
+    "raan_deg": 120.0,
+    "argp_deg": 0.0,
+    "true_anomaly_deg": 45.0
+   },
+   "out": {
+    "position_eci_km": [
+     -5137.490188105371,
+     2749.3447234323858,
+     3879.084706326421
+    ],
+    "velocity_eci_km_s": [
+     -0.20238808112913306,
+     -6.27817552167329,
+     4.1816828428235535
+    ],
+    "radius_km": 7000.0,
+    "speed_km_s": 7.546053287267835,
+    "semi_major_axis_km": 6999.999999999998,
+    "eccentricity": 3.188872858294072e-16,
+    "inclination_deg": 51.60000000000001,
+    "raan_deg": 119.99999999999999,
+    "argp_deg": null,
+    "true_anomaly_deg": null,
+    "argument_of_latitude_deg": 45.0,
+    "longitude_of_perigee_deg": null,
+    "true_longitude_deg": null,
+    "perigee_altitude_km": 621.8629999999957,
+    "apogee_altitude_km": 621.8630000000003,
+    "period_s": 5828.516639879382
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "rv_to_robust_elements",
+   "args": {
+    "r": [
+     -5137.490188105371,
+     2749.3447234323858,
+     3879.084706326421
+    ],
+    "v": [
+     -0.20238808112913306,
+     -6.27817552167329,
+     4.1816828428235535
+    ]
+   },
+   "out": {
+    "position_eci_km": [
+     -5137.490188105371,
+     2749.3447234323858,
+     3879.084706326421
+    ],
+    "velocity_eci_km_s": [
+     -0.20238808112913306,
+     -6.27817552167329,
+     4.1816828428235535
+    ],
+    "radius_km": 7000.0,
+    "speed_km_s": 7.546053287267835,
+    "specific_angular_momentum_km2_s": 52822.37301087484,
+    "specific_energy_km2_s2": -28.471460107142864,
+    "semi_major_axis_km": 6999.999999999998,
+    "semi_latus_rectum_km": 6999.999999999997,
+    "eccentricity": 3.188872858294072e-16,
+    "perigee_radius_km": 6999.999999999995,
+    "perigee_altitude_km": 621.8629999999957,
+    "apogee_radius_km": 7000.0,
+    "apogee_altitude_km": 621.8630000000003,
+    "period_s": 5828.516639879382,
+    "inclination_deg": 51.60000000000001,
+    "raan_deg": 119.99999999999999,
+    "argp_deg": null,
+    "true_anomaly_deg": null,
+    "argument_of_latitude_deg": 45.0,
+    "longitude_of_perigee_deg": null,
+    "true_longitude_deg": null,
+    "v_infinity_km_s": null,
+    "turning_angle_deg": null
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "classical_coe_to_rv",
+   "args": {
+    "semi_major_axis_km": 8000.0,
+    "eccentricity": 0.2,
+    "inclination_deg": 0.0,
+    "raan_deg": 0.0,
+    "argp_deg": 70.0,
+    "true_anomaly_deg": 100.0
+   },
+   "out": {
+    "position_eci_km": [
+     -7835.44571713136,
+     1381.600485806847,
+     0.0
+    ],
+    "velocity_eci_km_s": [
+     -2.604958012552438,
+     -6.601993968329115,
+     0.0
+    ],
+    "radius_km": 7956.320097161369,
+    "speed_km_s": 7.097332640155396,
+    "semi_major_axis_km": 7999.999999999999,
+    "eccentricity": 0.20000000000000004,
+    "inclination_deg": 0.0,
+    "raan_deg": null,
+    "argp_deg": null,
+    "true_anomaly_deg": 100.00000000000003,
+    "argument_of_latitude_deg": null,
+    "longitude_of_perigee_deg": 69.99999999999997,
+    "true_longitude_deg": null,
+    "perigee_altitude_km": 21.862999999999374,
+    "apogee_altitude_km": 3221.8630000000003,
+    "period_s": 7121.081580257804
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "rv_to_robust_elements",
+   "args": {
+    "r": [
+     -7835.44571713136,
+     1381.600485806847,
+     0.0
+    ],
+    "v": [
+     -2.604958012552438,
+     -6.601993968329115,
+     0.0
+    ]
+   },
+   "out": {
+    "position_eci_km": [
+     -7835.44571713136,
+     1381.600485806847,
+     0.0
+    ],
+    "velocity_eci_km_s": [
+     -2.604958012552438,
+     -6.601993968329115,
+     0.0
+    ],
+    "radius_km": 7956.320097161369,
+    "speed_km_s": 7.097332640155396,
+    "specific_angular_momentum_km2_s": 55328.57661932032,
+    "specific_energy_km2_s2": -24.912527593750003,
+    "semi_major_axis_km": 7999.999999999999,
+    "semi_latus_rectum_km": 7679.999999999999,
+    "eccentricity": 0.20000000000000004,
+    "perigee_radius_km": 6399.999999999999,
+    "perigee_altitude_km": 21.862999999999374,
+    "apogee_radius_km": 9600.0,
+    "apogee_altitude_km": 3221.8630000000003,
+    "period_s": 7121.081580257804,
+    "inclination_deg": 0.0,
+    "raan_deg": null,
+    "argp_deg": null,
+    "true_anomaly_deg": 100.00000000000003,
+    "argument_of_latitude_deg": null,
+    "longitude_of_perigee_deg": 69.99999999999997,
+    "true_longitude_deg": null,
+    "v_infinity_km_s": null,
+    "turning_angle_deg": null
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "classical_coe_to_rv",
+   "args": {
+    "semi_major_axis_km": 42164.0,
+    "eccentricity": 0.0,
+    "inclination_deg": 0.0,
+    "raan_deg": 0.0,
+    "argp_deg": 0.0,
+    "true_anomaly_deg": 75.0
+   },
+   "out": {
+    "position_eci_km": [
+     10912.846217702685,
+     40727.29653965228,
+     0.0
+    ],
+    "velocity_eci_km_s": [
+     -2.96989956994155,
+     0.7957821913673768,
+     0.0
+    ],
+    "radius_km": 42164.0,
+    "speed_km_s": 3.074666282970636,
+    "semi_major_axis_km": 42163.99999999999,
+    "eccentricity": 0.0,
+    "inclination_deg": 0.0,
+    "raan_deg": null,
+    "argp_deg": null,
+    "true_anomaly_deg": null,
+    "argument_of_latitude_deg": null,
+    "longitude_of_perigee_deg": null,
+    "true_longitude_deg": 75.0,
+    "perigee_altitude_km": 35785.863,
+    "apogee_altitude_km": 35785.863,
+    "period_s": 86163.57058300305
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "rv_to_robust_elements",
+   "args": {
+    "r": [
+     10912.846217702685,
+     40727.29653965228,
+     0.0
+    ],
+    "v": [
+     -2.96989956994155,
+     0.7957821913673768,
+     0.0
+    ]
+   },
+   "out": {
+    "position_eci_km": [
+     10912.846217702685,
+     40727.29653965228,
+     0.0
+    ],
+    "velocity_eci_km_s": [
+     -2.96989956994155,
+     0.7957821913673768,
+     0.0
+    ],
+    "radius_km": 42164.0,
+    "speed_km_s": 3.074666282970636,
+    "specific_angular_momentum_km2_s": 129640.2291551739,
+    "specific_energy_km2_s2": -4.726786375818235,
+    "semi_major_axis_km": 42163.99999999999,
+    "semi_latus_rectum_km": 42164.0,
+    "eccentricity": 0.0,
+    "perigee_radius_km": 42164.0,
+    "perigee_altitude_km": 35785.863,
+    "apogee_radius_km": 42164.0,
+    "apogee_altitude_km": 35785.863,
+    "period_s": 86163.57058300305,
+    "inclination_deg": 0.0,
+    "raan_deg": null,
+    "argp_deg": null,
+    "true_anomaly_deg": null,
+    "argument_of_latitude_deg": null,
+    "longitude_of_perigee_deg": null,
+    "true_longitude_deg": 75.0,
+    "v_infinity_km_s": null,
+    "turning_angle_deg": null
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "classical_coe_to_rv",
+   "args": {
+    "semi_major_axis_km": 26600.0,
+    "eccentricity": 0.74,
+    "inclination_deg": 63.4,
+    "raan_deg": 300.0,
+    "argp_deg": 270.0,
+    "true_anomaly_deg": 10.0
+   },
+   "out": {
+    "position_eci_km": [
+     -2053.874390962276,
+     -2581.5615460334484,
+     -6129.6262393379975
+    ],
+    "velocity_eci_km_s": [
+     5.3509153610271705,
+     -8.373081237622744,
+     0.8936129215587902
+    ],
+    "radius_km": 6960.97535290782,
+    "speed_km_s": 9.976939844776222,
+    "semi_major_axis_km": 26599.999999999938,
+    "eccentricity": 0.7399999999999994,
+    "inclination_deg": 63.4,
+    "raan_deg": 300.0,
+    "argp_deg": 270.0,
+    "true_anomaly_deg": 9.999999999999995,
+    "argument_of_latitude_deg": null,
+    "longitude_of_perigee_deg": null,
+    "true_longitude_deg": null,
+    "perigee_altitude_km": 537.8630000000003,
+    "apogee_altitude_km": 39905.862999999874,
+    "period_s": 43175.10829839285,
+    "notes": []
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "rv_to_robust_elements",
+   "args": {
+    "r": [
+     -2053.874390962276,
+     -2581.5615460334484,
+     -6129.6262393379975
+    ],
+    "v": [
+     5.3509153610271705,
+     -8.373081237622744,
+     0.8936129215587902
+    ]
+   },
+   "out": {
+    "position_eci_km": [
+     -2053.874390962276,
+     -2581.5615460334484,
+     -6129.6262393379975
+    ],
+    "velocity_eci_km_s": [
+     5.3509153610271705,
+     -8.373081237622744,
+     0.8936129215587902
+    ],
+    "radius_km": 6960.97535290782,
+    "speed_km_s": 9.976939844776222,
+    "specific_angular_momentum_km2_s": 69258.16873799334,
+    "specific_energy_km2_s2": -7.492489501879717,
+    "semi_major_axis_km": 26599.999999999938,
+    "semi_latus_rectum_km": 12033.839999999995,
+    "eccentricity": 0.7399999999999994,
+    "perigee_radius_km": 6916.0,
+    "perigee_altitude_km": 537.8630000000003,
+    "apogee_radius_km": 46283.999999999876,
+    "apogee_altitude_km": 39905.862999999874,
+    "period_s": 43175.10829839285,
+    "inclination_deg": 63.4,
+    "raan_deg": 300.0,
+    "argp_deg": 270.0,
+    "true_anomaly_deg": 9.999999999999995,
+    "argument_of_latitude_deg": null,
+    "longitude_of_perigee_deg": null,
+    "true_longitude_deg": null,
+    "v_infinity_km_s": null,
+    "turning_angle_deg": null,
+    "notes": []
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "rv_to_robust_elements",
+   "args": {
+    "r": [
+     7000.0,
+     0.0,
+     0.0
+    ],
+    "v": [
+     0.0,
+     11.5,
+     1.0
+    ]
+   },
+   "out": {
+    "position_eci_km": [
+     7000.0,
+     0.0,
+     0.0
+    ],
+    "velocity_eci_km_s": [
+     0.0,
+     11.5,
+     1.0
+    ],
+    "radius_km": 7000.0,
+    "speed_km_s": 11.543396380615196,
+    "specific_angular_momentum_km2_s": 80803.77466430637,
+    "specific_energy_km2_s2": 9.682079785714286,
+    "semi_major_axis_km": -20584.443132152606,
+    "semi_latus_rectum_km": 16380.438454682446,
+    "eccentricity": 1.3400626363832062,
+    "perigee_radius_km": 7000.000000000001,
+    "perigee_altitude_km": 621.8630000000012,
+    "apogee_radius_km": null,
+    "apogee_altitude_km": null,
+    "period_s": null,
+    "inclination_deg": 4.969740728110304,
+    "raan_deg": 0.0,
+    "argp_deg": 0.0,
+    "true_anomaly_deg": 0.0,
+    "argument_of_latitude_deg": null,
+    "longitude_of_perigee_deg": null,
+    "true_longitude_deg": null,
+    "v_infinity_km_s": 4.400472653184948,
+    "turning_angle_deg": 96.53036118247624
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_transfer_between_circular_orbits",
+   "args": {
+    "initial_altitude_km": 300.0,
+    "final_altitude_km": 35786.0
+   },
+   "out": {
+    "initial_altitude_km": 300.0,
+    "final_altitude_km": 35786.0,
+    "initial_radius_km": 6678.137,
+    "final_radius_km": 42164.137,
+    "transfer_semimajor_axis_km": 24421.137000000002,
+    "first_burn_delta_v_km_s": 2.4257321629889024,
+    "second_burn_delta_v_km_s": 1.4668243493362532,
+    "total_delta_v_km_s": 3.8925565123251555,
+    "transfer_time_s": 18990.211645026742
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_rendezvous_phase_angle",
+   "args": {
+    "initial_altitude_km": 300.0,
+    "target_altitude_km": 35786.0
+   },
+   "out": {
+    "initial_altitude_km": 300.0,
+    "target_altitude_km": 35786.0,
+    "initial_radius_km": 6678.137,
+    "target_radius_km": 42164.137,
+    "transfer_semimajor_axis_km": 24421.137000000002,
+    "transfer_time_s": 18990.211645026742,
+    "initial_mean_motion_rad_s": 0.0011568735755450666,
+    "target_mean_motion_rad_s": 7.292124318477821e-05,
+    "relative_phase_rate_deg_s": -0.06210589383760641,
+    "required_phase_angle_deg": 100.6573865696086,
+    "target_travel_during_transfer_deg": 79.34261343039138,
+    "synodic_period_s": 5796.551305441682
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_rendezvous_wait_time",
+   "args": {
+    "initial_altitude_km": 300.0,
+    "target_altitude_km": 35786.0,
+    "current_phase_angle_deg": 10.0
+   },
+   "out": {
+    "initial_altitude_km": 300.0,
+    "target_altitude_km": 35786.0,
+    "current_phase_angle_deg": 10.0,
+    "required_phase_angle_deg": 100.6573865696086,
+    "relative_phase_rate_deg_s": -0.06210589383760641,
+    "wait_time_s": 4336.828548586138,
+    "synodic_period_s": 5796.551305441682
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_rendezvous_wait_time",
+   "args": {
+    "initial_altitude_km": 300.0,
+    "target_altitude_km": 35786.0,
+    "current_phase_angle_deg": 170.0
+   },
+   "out": {
+    "initial_altitude_km": 300.0,
+    "target_altitude_km": 35786.0,
+    "current_phase_angle_deg": 170.0,
+    "required_phase_angle_deg": 100.6573865696086,
+    "relative_phase_rate_deg_s": -0.06210589383760641,
+    "wait_time_s": 1116.5222677852034,
+    "synodic_period_s": 5796.551305441682
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_rendezvous_wait_time",
+   "args": {
+    "initial_altitude_km": 300.0,
+    "target_altitude_km": 35786.0,
+    "current_phase_angle_deg": -60.0
+   },
+   "out": {
+    "initial_altitude_km": 300.0,
+    "target_altitude_km": 35786.0,
+    "current_phase_angle_deg": -60.0,
+    "required_phase_angle_deg": 100.6573865696086,
+    "relative_phase_rate_deg_s": -0.06210589383760641,
+    "wait_time_s": 3209.721350305811,
+    "synodic_period_s": 5796.551305441682
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_transfer_between_circular_orbits",
+   "args": {
+    "initial_altitude_km": 400.0,
+    "final_altitude_km": 800.0
+   },
+   "out": {
+    "initial_altitude_km": 400.0,
+    "final_altitude_km": 800.0,
+    "initial_radius_km": 6778.137,
+    "final_radius_km": 7178.137,
+    "transfer_semimajor_axis_km": 6978.137,
+    "first_burn_delta_v_km_s": 0.10911773057197571,
+    "second_burn_delta_v_km_s": 0.10756459228393389,
+    "total_delta_v_km_s": 0.2166823228559096,
+    "transfer_time_s": 2900.615894054809
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_rendezvous_phase_angle",
+   "args": {
+    "initial_altitude_km": 400.0,
+    "target_altitude_km": 800.0
+   },
+   "out": {
+    "initial_altitude_km": 400.0,
+    "target_altitude_km": 800.0,
+    "initial_radius_km": 6778.137,
+    "target_radius_km": 7178.137,
+    "transfer_semimajor_axis_km": 6978.137,
+    "transfer_time_s": 2900.615894054809,
+    "initial_mean_motion_rad_s": 0.0011313666531852704,
+    "target_mean_motion_rad_s": 0.0010381288808895704,
+    "relative_phase_rate_deg_s": -0.0053421308437454,
+    "required_phase_angle_deg": 7.470196322853894,
+    "target_travel_during_transfer_deg": 172.5298036771461,
+    "synodic_period_s": 67388.83987117055
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_rendezvous_wait_time",
+   "args": {
+    "initial_altitude_km": 400.0,
+    "target_altitude_km": 800.0,
+    "current_phase_angle_deg": 10.0
+   },
+   "out": {
+    "initial_altitude_km": 400.0,
+    "target_altitude_km": 800.0,
+    "current_phase_angle_deg": 10.0,
+    "required_phase_angle_deg": 7.470196322853894,
+    "relative_phase_rate_deg_s": -0.0053421308437454,
+    "wait_time_s": 473.55704140193706,
+    "synodic_period_s": 67388.83987117055
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_rendezvous_wait_time",
+   "args": {
+    "initial_altitude_km": 400.0,
+    "target_altitude_km": 800.0,
+    "current_phase_angle_deg": 170.0
+   },
+   "out": {
+    "initial_altitude_km": 400.0,
+    "target_altitude_km": 800.0,
+    "current_phase_angle_deg": 170.0,
+    "required_phase_angle_deg": 7.470196322853894,
+    "relative_phase_rate_deg_s": -0.0053421308437454,
+    "wait_time_s": 30424.152539699957,
+    "synodic_period_s": 67388.83987117055
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_rendezvous_wait_time",
+   "args": {
+    "initial_altitude_km": 400.0,
+    "target_altitude_km": 800.0,
+    "current_phase_angle_deg": -60.0
+   },
+   "out": {
+    "initial_altitude_km": 400.0,
+    "target_altitude_km": 800.0,
+    "current_phase_angle_deg": -60.0,
+    "required_phase_angle_deg": 7.470196322853894,
+    "relative_phase_rate_deg_s": -0.0053421308437454,
+    "wait_time_s": 54759.0113820671,
+    "synodic_period_s": 67388.83987117055
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_transfer_between_circular_orbits",
+   "args": {
+    "initial_altitude_km": 800.0,
+    "final_altitude_km": 400.0
+   },
+   "out": {
+    "initial_altitude_km": 800.0,
+    "final_altitude_km": 400.0,
+    "initial_radius_km": 7178.137,
+    "final_radius_km": 6778.137,
+    "transfer_semimajor_axis_km": 6978.137,
+    "first_burn_delta_v_km_s": 0.10756459228393389,
+    "second_burn_delta_v_km_s": 0.10911773057197571,
+    "total_delta_v_km_s": 0.2166823228559096,
+    "transfer_time_s": 2900.615894054809
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_rendezvous_phase_angle",
+   "args": {
+    "initial_altitude_km": 800.0,
+    "target_altitude_km": 400.0
+   },
+   "out": {
+    "initial_altitude_km": 800.0,
+    "target_altitude_km": 400.0,
+    "initial_radius_km": 7178.137,
+    "target_radius_km": 6778.137,
+    "transfer_semimajor_axis_km": 6978.137,
+    "transfer_time_s": 2900.615894054809,
+    "initial_mean_motion_rad_s": 0.0010381288808895704,
+    "target_mean_motion_rad_s": 0.0011313666531852704,
+    "relative_phase_rate_deg_s": 0.0053421308437454,
+    "required_phase_angle_deg": -8.025273310634446,
+    "target_travel_during_transfer_deg": 188.02527331063445,
+    "synodic_period_s": 67388.83987117055
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_rendezvous_wait_time",
+   "args": {
+    "initial_altitude_km": 800.0,
+    "target_altitude_km": 400.0,
+    "current_phase_angle_deg": 10.0
+   },
+   "out": {
+    "initial_altitude_km": 800.0,
+    "target_altitude_km": 400.0,
+    "current_phase_angle_deg": 10.0,
+    "required_phase_angle_deg": -8.025273310634446,
+    "relative_phase_rate_deg_s": 0.0053421308437454,
+    "wait_time_s": 64014.666935713794,
+    "synodic_period_s": 67388.83987117055
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_rendezvous_wait_time",
+   "args": {
+    "initial_altitude_km": 800.0,
+    "target_altitude_km": 400.0,
+    "current_phase_angle_deg": 170.0
+   },
+   "out": {
+    "initial_altitude_km": 800.0,
+    "target_altitude_km": 400.0,
+    "current_phase_angle_deg": 170.0,
+    "required_phase_angle_deg": -8.025273310634446,
+    "relative_phase_rate_deg_s": 0.0053421308437454,
+    "wait_time_s": 34064.071437415776,
+    "synodic_period_s": 67388.83987117055
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hohmann_rendezvous_wait_time",
+   "args": {
+    "initial_altitude_km": 800.0,
+    "target_altitude_km": 400.0,
+    "current_phase_angle_deg": -60.0
+   },
+   "out": {
+    "initial_altitude_km": 800.0,
+    "target_altitude_km": 400.0,
+    "current_phase_angle_deg": -60.0,
+    "required_phase_angle_deg": -8.025273310634446,
+    "relative_phase_rate_deg_s": 0.0053421308437454,
+    "wait_time_s": 9729.212595048637,
+    "synodic_period_s": 67388.83987117055
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "plane_change_delta_v",
+   "args": {
+    "speed_km_s": 7.5,
+    "angle_deg": 1.0
+   },
+   "out": {
+    "speed_km_s": 7.5,
+    "angle_deg": 1.0,
+    "delta_v_km_s": 0.13089803247560902
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "plane_change_delta_v",
+   "args": {
+    "speed_km_s": 3.07,
+    "angle_deg": 28.5
+   },
+   "out": {
+    "speed_km_s": 3.07,
+    "angle_deg": 28.5,
+    "delta_v_km_s": 1.5113812191980174
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "plane_change_delta_v",
+   "args": {
+    "speed_km_s": 7.0,
+    "angle_deg": 120.0
+   },
+   "out": {
+    "speed_km_s": 7.0,
+    "angle_deg": 120.0,
+    "delta_v_km_s": 12.12435565298214
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "combined_speed_plane_change_delta_v",
+   "args": {
+    "initial_speed_km_s": 1.6,
+    "final_speed_km_s": 3.07,
+    "angle_deg": 28.5
+   },
+   "out": {
+    "initial_speed_km_s": 1.6,
+    "final_speed_km_s": 3.07,
+    "angle_deg": 28.5,
+    "delta_v_km_s": 1.8306831198240867
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "combined_speed_plane_change_delta_v",
+   "args": {
+    "initial_speed_km_s": 7.7,
+    "final_speed_km_s": 7.7,
+    "angle_deg": 0.0
+   },
+   "out": {
+    "initial_speed_km_s": 7.7,
+    "final_speed_km_s": 7.7,
+    "angle_deg": 0.0,
+    "delta_v_km_s": 0.0
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "combined_speed_plane_change_delta_v",
+   "args": {
+    "initial_speed_km_s": 7.7,
+    "final_speed_km_s": 7.69,
+    "angle_deg": 0.01
+   },
+   "out": {
+    "initial_speed_km_s": 7.7,
+    "final_speed_km_s": 7.69,
+    "angle_deg": 0.01,
+    "delta_v_km_s": 0.010089783502295778
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "combined_speed_plane_change_delta_v",
+   "args": {
+    "initial_speed_km_s": 3.0,
+    "final_speed_km_s": 1.0,
+    "angle_deg": 179.0
+   },
+   "out": {
+    "initial_speed_km_s": 3.0,
+    "final_speed_km_s": 1.0,
+    "angle_deg": 179.0,
+    "delta_v_km_s": 3.9998857697362245
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "sun_synchronous_inclination_from_altitude",
+   "args": {
+    "altitude_km": 500.0,
+    "eccentricity": 0.0
+   },
+   "out": {
+    "altitude_km": 500.0,
+    "semi_major_axis_km": 6878.137,
+    "inclination_deg": 97.40180754079425,
+    "nodal_precession_deg_day": 0.9856473320990852,
+    "target_precession_deg_day": 0.9856473320990837
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "sun_synchronous_inclination_from_altitude",
+   "args": {
+    "altitude_km": 800.0,
+    "eccentricity": 0.0
+   },
+   "out": {
+    "altitude_km": 800.0,
+    "semi_major_axis_km": 7178.137,
+    "inclination_deg": 98.60311041963811,
+    "nodal_precession_deg_day": 0.9856473320990844,
+    "target_precession_deg_day": 0.9856473320990837
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "sun_synchronous_inclination_from_altitude",
+   "args": {
+    "altitude_km": 700.0,
+    "eccentricity": 0.05
+   },
+   "out": {
+    "altitude_km": 700.0,
+    "semi_major_axis_km": 7078.137,
+    "inclination_deg": 98.14681438533552,
+    "nodal_precession_deg_day": 0.9856473320990838,
+    "target_precession_deg_day": 0.9856473320990837
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "j2_secular_rates_from_elements",
+   "args": {
+    "semi_major_axis_km": 7000.0,
+    "eccentricity": 0.001,
+    "inclination_deg": 98.0
+   },
+   "out": {
+    "semi_major_axis_km": 7000.0,
+    "eccentricity": 0.001,
+    "inclination_deg": 98.0,
+    "semi_latus_rectum_km": 6999.9929999999995,
+    "mean_motion_rad_s": 0.0010780076124668337,
+    "orbital_period_s": 5828.516639879384,
+    "raan_rate_deg_day": 1.0013270921522655,
+    "argument_of_perigee_rate_deg_day": -3.249021551259675,
+    "mean_anomaly_j2_rate_deg_day": -3.3883776535597336
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "j2_secular_rates_from_elements",
+   "args": {
+    "semi_major_axis_km": 26560.0,
+    "eccentricity": 0.74,
+    "inclination_deg": 63.4
+   },
+   "out": {
+    "semi_major_axis_km": 26560.0,
+    "eccentricity": 0.74,
+    "inclination_deg": 63.4,
+    "semi_latus_rectum_km": 12015.744,
+    "mean_motion_rad_s": 0.00014585683373700493,
+    "orbital_period_s": 43077.75745707482,
+    "raan_rate_deg_day": -0.14793260446131853,
+    "argument_of_perigee_rate_deg_day": 0.00040323473747476115,
+    "mean_anomaly_j2_rate_deg_day": -0.044281028345156244
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "j2_secular_rates_from_elements",
+   "args": {
+    "semi_major_axis_km": 6878.0,
+    "eccentricity": 0.0,
+    "inclination_deg": 51.6
+   },
+   "out": {
+    "semi_major_axis_km": 6878.0,
+    "eccentricity": 0.0,
+    "inclination_deg": 51.6,
+    "semi_latus_rectum_km": 6878.0,
+    "mean_motion_rad_s": 0.0011068165144166545,
+    "orbital_period_s": 5676.808418865277,
+    "raan_rate_deg_day": -4.752698576470569,
+    "argument_of_perigee_rate_deg_day": 3.5545814270240754,
+    "mean_anomaly_j2_rate_deg_day": 0.6024532559174977
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "phasing_drift_from_altitude_change",
+   "args": {
+    "reference_altitude_km": 550.0,
+    "phasing_altitude_change_km": 10.0
+   },
+   "out": {
+    "reference_altitude_km": 550.0,
+    "phasing_altitude_km": 560.0,
+    "altitude_change_km": 10.0,
+    "reference_mean_motion_rad_s": 0.0010948236924738018,
+    "phasing_mean_motion_rad_s": 0.001092457576534855,
+    "drift_rate_m_s": -16.392775382906844,
+    "drift_per_reference_orbit_km": -94.07802017605694,
+    "lap_time_s": 2655484.967476458
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "phasing_drift_from_altitude_change",
+   "args": {
+    "reference_altitude_km": 550.0,
+    "phasing_altitude_change_km": -5.0
+   },
+   "out": {
+    "reference_altitude_km": 550.0,
+    "phasing_altitude_km": 545.0,
+    "altitude_change_km": -5.0,
+    "reference_mean_motion_rad_s": 0.0010948236924738018,
+    "phasing_mean_motion_rad_s": 0.0010960099553017702,
+    "drift_rate_m_s": 8.2185913901725,
+    "drift_per_reference_orbit_km": 47.166436955491974,
+    "lap_time_s": 5296621.590967499
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hcw_intrack_drift_estimate",
+   "args": {
+    "altitude_km": 500.0,
+    "radial_offset_m": 100.0,
+    "intrack_velocity_bias_m_s": 0.0,
+    "duration_orbits": 1.0
+   },
+   "out": {
+    "altitude_km": 500.0,
+    "duration_orbits": 1.0,
+    "duration_s": 5676.9780306622,
+    "radial_offset_m": 100.0,
+    "intrack_velocity_bias_m_s": 0.0,
+    "radial_offset_drift_m": -3769.911184307752,
+    "intrack_velocity_drift_m": -0.0,
+    "total_intrack_drift_m": -3769.911184307752,
+    "mean_motion_rad_s": 0.0011067834459184396
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hcw_intrack_drift_estimate",
+   "args": {
+    "altitude_km": 500.0,
+    "radial_offset_m": 0.0,
+    "intrack_velocity_bias_m_s": 0.05,
+    "duration_orbits": 3.0
+   },
+   "out": {
+    "altitude_km": 500.0,
+    "duration_orbits": 3.0,
+    "duration_s": 17030.9340919866,
+    "radial_offset_m": 0.0,
+    "intrack_velocity_bias_m_s": 0.05,
+    "radial_offset_drift_m": -0.0,
+    "intrack_velocity_drift_m": -2554.6401137979897,
+    "total_intrack_drift_m": -2554.6401137979897,
+    "mean_motion_rad_s": 0.0011067834459184396
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "hcw_intrack_drift_estimate",
+   "args": {
+    "altitude_km": 700.0,
+    "radial_offset_m": -40.0,
+    "intrack_velocity_bias_m_s": 0.02,
+    "duration_orbits": 2.5
+   },
+   "out": {
+    "altitude_km": 700.0,
+    "duration_orbits": 2.5,
+    "duration_s": 14815.947683411589,
+    "radial_offset_m": -40.0,
+    "intrack_velocity_bias_m_s": 0.02,
+    "radial_offset_drift_m": 3769.9111843077517,
+    "intrack_velocity_drift_m": -888.9568610046954,
+    "total_intrack_drift_m": 2880.9543233030563,
+    "mean_motion_rad_s": 0.0010602064480516563
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "circular_eclipse_estimate",
+   "args": {
+    "altitude_km": 400.0,
+    "beta_angle_deg": 0.0
+   },
+   "out": {
+    "altitude_km": 400.0,
+    "beta_angle_deg": 0.0,
+    "orbit_radius_km": 6778.137,
+    "orbital_period_s": 5553.624273342149,
+    "beta_critical_deg": 70.21793128127197,
+    "eclipse_half_angle_deg": 70.21793128127197,
+    "eclipse_duration_s": 2166.4667088196834,
+    "eclipse_fraction": 0.3900996182292888,
+    "sunlight_duration_s": 3387.1575645224652
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "circular_eclipse_estimate",
+   "args": {
+    "altitude_km": 550.0,
+    "beta_angle_deg": 30.0
+   },
+   "out": {
+    "altitude_km": 550.0,
+    "beta_angle_deg": 30.0,
+    "orbit_radius_km": 6928.137,
+    "orbital_period_s": 5738.992817174476,
+    "beta_critical_deg": 67.0159484694723,
+    "eclipse_half_angle_deg": 63.199741794583616,
+    "eclipse_duration_s": 2015.0159122577606,
+    "eclipse_fraction": 0.35110967663657566,
+    "sunlight_duration_s": 3723.9769049167153
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "circular_eclipse_estimate",
+   "args": {
+    "altitude_km": 800.0,
+    "beta_angle_deg": 70.0
+   },
+   "out": {
+    "altitude_km": 800.0,
+    "beta_angle_deg": 70.0,
+    "orbit_radius_km": 7178.137,
+    "orbital_period_s": 6052.413551769736,
+    "beta_critical_deg": 62.691660910653816,
+    "eclipse_half_angle_deg": null,
+    "eclipse_duration_s": 0.0,
+    "eclipse_fraction": 0.0,
+    "sunlight_duration_s": 6052.413551769736
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "ground_track_drift_from_altitude",
+   "args": {
+    "altitude_km": 400.0
+   },
+   "out": {
+    "altitude_km": 400.0,
+    "orbital_period_s": 5553.624273342149,
+    "earth_rotation_deg_per_orbit": 23.20345664651533,
+    "westward_drift_deg_per_orbit": -23.20345664651533,
+    "orbits_per_sidereal_day": 15.514929757418898,
+    "equator_drift_km_per_orbit": -2582.996978533886
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "ground_track_drift_from_altitude",
+   "args": {
+    "altitude_km": 800.0
+   },
+   "out": {
+    "altitude_km": 800.0,
+    "orbital_period_s": 6052.413551769736,
+    "earth_rotation_deg_per_orbit": 25.287435473332184,
+    "westward_drift_deg_per_orbit": -25.287435473332184,
+    "orbits_per_sidereal_day": 14.236319075520786,
+    "equator_drift_km_per_orbit": -2814.9844403591014
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "repeat_ground_track_approximation",
+   "args": {
+    "altitude_km": 560.0,
+    "max_days": 5.0
+   },
+   "out": {
+    "altitude_km": 560.0,
+    "max_days": 5,
+    "repeat_days": 1,
+    "repeat_orbits": 15,
+    "ground_track_error_deg": -0.44809865886817235,
+    "ground_track_error_km": -49.88211453035374,
+    "exact_repeat_altitude_km": 554.2486136634325,
+    "exact_repeat_period_s": 5744.2727
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "repeat_ground_track_approximation",
+   "args": {
+    "altitude_km": 705.0,
+    "max_days": 16.0
+   },
+   "out": {
+    "altitude_km": 705.0,
+    "max_days": 16,
+    "repeat_days": 2,
+    "repeat_orbits": 29,
+    "ground_track_error_deg": 1.1742371044921374,
+    "ground_track_error_km": 130.7154765426327,
+    "exact_repeat_altitude_km": 712.7116689516479,
+    "exact_repeat_period_s": 5942.351068965518
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "repeat_ground_track_approximation",
+   "args": {
+    "altitude_km": 800.0,
+    "max_days": 3.0
+   },
+   "out": {
+    "altitude_km": 800.0,
+    "max_days": 3,
+    "repeat_days": 1,
+    "repeat_orbits": 14,
+    "ground_track_error_deg": 5.9759033733493805,
+    "ground_track_error_km": 665.2345205510587,
+    "exact_repeat_altitude_km": 880.552087097768,
+    "exact_repeat_period_s": 6154.5778928571435
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "entry_interface_estimate",
+   "args": {
+    "apogee_altitude_km": 400.0,
+    "perigee_altitude_km": 50.0,
+    "interface_altitude_km": 120.0
+   },
+   "out": {
+    "apogee_altitude_km": 400.0,
+    "perigee_altitude_km": 50.0,
+    "interface_altitude_km": 120.0,
+    "semi_major_axis_km": 6603.137,
+    "eccentricity": 0.0265025547705583,
+    "interface_radius_km": 6498.137,
+    "speed_km_s": 7.89405710727357,
+    "flight_path_angle_deg": -1.21503230790178,
+    "true_anomaly_deg": 305.64520392704935
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "entry_interface_estimate",
+   "args": {
+    "apogee_altitude_km": 35786.0,
+    "perigee_altitude_km": 60.0,
+    "interface_altitude_km": 122.0
+   },
+   "out": {
+    "apogee_altitude_km": 35786.0,
+    "perigee_altitude_km": 60.0,
+    "interface_altitude_km": 122.0,
+    "semi_major_axis_km": 24301.137000000002,
+    "eccentricity": 0.7350684867131936,
+    "interface_radius_km": 6500.137,
+    "speed_km_s": 10.307335342734747,
+    "flight_path_angle_deg": -5.157114168375326,
+    "true_anomaly_deg": 347.81894702810956
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "rocket_equation_delta_v",
+   "args": {
+    "isp_s": 300.0,
+    "mass_ratio": 1.5
+   },
+   "out": {
+    "isp_s": 300.0,
+    "mass_ratio": 1.5,
+    "delta_v_m_s": 1192.876320728679
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "rocket_equation_delta_v",
+   "args": {
+    "isp_s": 450.0,
+    "mass_ratio": 4.0
+   },
+   "out": {
+    "isp_s": 450.0,
+    "mass_ratio": 4.0,
+    "delta_v_m_s": 6117.706618414368
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "rocket_equation_mass_ratio",
+   "args": {
+    "delta_v_m_s": 100.0,
+    "isp_s": 220.0
+   },
+   "out": {
+    "isp_s": 220.0,
+    "delta_v_m_s": 100.0,
+    "mass_ratio": 1.0474417230571662,
+    "propellant_fraction": 0.045292947581559106
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "rocket_equation_mass_ratio",
+   "args": {
+    "delta_v_m_s": 3000.0,
+    "isp_s": 320.0
+   },
+   "out": {
+    "isp_s": 320.0,
+    "delta_v_m_s": 3000.0,
+    "mass_ratio": 2.601228802346909,
+    "propellant_fraction": 0.615566305010244
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "mission_recovery_from_intrack_impulse",
+   "args": {
+    "reference_altitude_km": 550.0,
+    "disturbance_delta_v_m_s": 0.5,
+    "spacecraft_mass_kg": 150.0,
+    "isp_s": 220.0,
+    "slot_tolerance_deg": 1.0
+   },
+   "out": {
+    "reference_altitude_km": 550.0,
+    "reference_radius_km": 6928.137,
+    "reference_period_s": 5738.992817174476,
+    "circular_speed_km_s": 7.585088532304368,
+    "disturbance_delta_v_m_s": 0.5,
+    "disturbed_speed_km_s": 7.585588532304368,
+    "disturbed_semi_major_axis_km": 6929.050539622838,
+    "disturbed_eccentricity": 0.0001318419627067977,
+    "disturbed_perigee_altitude_km": 550.0,
+    "disturbed_apogee_altitude_km": 551.8270792456769,
+    "disturbed_period_s": 5740.127964362927,
+    "recovery_delta_v_m_s": 0.5,
+    "recovery_propellant_kg": 0.034759024793540316,
+    "recovery_propellant_fraction": 0.00023172683195693544,
+    "total_event_delta_v_m_s": 1.0,
+    "total_event_propellant_fraction": 0.00046339996658928406,
+    "spacecraft_mass_kg": 150.0,
+    "isp_s": 220.0,
+    "slot_tolerance_deg": 1.0,
+    "max_phasing_orbits": 5000,
+    "continuous_slot_lap_time_s": 29020512.487125434,
+    "slot_recovery_found": true,
+    "slot_recovery_orbits": 1,
+    "slot_recovery_time_s": 5740.127964362927,
+    "slot_recovery_phase_error_deg": 0.07120639472123003,
+    "best_slot_orbits": 1,
+    "best_slot_time_s": 5740.127964362927,
+    "best_slot_phase_error_deg": 0.07120639472123003
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "mission_recovery_from_intrack_impulse",
+   "args": {
+    "reference_altitude_km": 550.0,
+    "disturbance_delta_v_m_s": -2.0,
+    "spacecraft_mass_kg": 150.0,
+    "isp_s": 220.0,
+    "slot_tolerance_deg": 1.0
+   },
+   "out": {
+    "reference_altitude_km": 550.0,
+    "reference_radius_km": 6928.137,
+    "reference_period_s": 5738.992817174476,
+    "circular_speed_km_s": 7.585088532304368,
+    "disturbance_delta_v_m_s": -2.0,
+    "disturbed_speed_km_s": 7.583088532304369,
+    "disturbed_semi_major_axis_km": 6924.485850556798,
+    "disturbed_eccentricity": 0.0005272809450405601,
+    "disturbed_perigee_altitude_km": 542.6977011135968,
+    "disturbed_apogee_altitude_km": 550.0,
+    "disturbed_period_s": 5734.456714721966,
+    "recovery_delta_v_m_s": 2.0,
+    "recovery_propellant_kg": 0.1389877790474281,
+    "recovery_propellant_fraction": 0.0009265851936495206,
+    "total_event_delta_v_m_s": 4.0,
+    "total_event_propellant_fraction": 0.0018523118271778216,
+    "spacecraft_mass_kg": 150.0,
+    "isp_s": 220.0,
+    "slot_tolerance_deg": 1.0,
+    "max_phasing_orbits": 5000,
+    "continuous_slot_lap_time_s": 7255128.436962399,
+    "slot_recovery_found": true,
+    "slot_recovery_orbits": 1,
+    "slot_recovery_time_s": 5734.456714721966,
+    "slot_recovery_phase_error_deg": 0.28454415869225613,
+    "best_slot_orbits": 1,
+    "best_slot_time_s": 5734.456714721966,
+    "best_slot_phase_error_deg": 0.28454415869225613
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "mission_recovery_from_intrack_impulse",
+   "args": {
+    "reference_altitude_km": 400.0,
+    "disturbance_delta_v_m_s": 0.05,
+    "spacecraft_mass_kg": 20.0,
+    "isp_s": 60.0,
+    "slot_tolerance_deg": 0.5
+   },
+   "out": {
+    "reference_altitude_km": 400.0,
+    "reference_radius_km": 6778.137,
+    "reference_period_s": 5553.624273342149,
+    "circular_speed_km_s": 7.668558172521249,
+    "disturbance_delta_v_m_s": 0.05,
+    "disturbed_speed_km_s": 7.668608172521249,
+    "disturbed_semi_major_axis_km": 6778.225390116304,
+    "disturbed_eccentricity": 1.3040303503796164e-05,
+    "disturbed_perigee_altitude_km": 400.0,
+    "disturbed_apogee_altitude_km": 400.1767802326085,
+    "disturbed_period_s": 5553.732906532015,
+    "recovery_delta_v_m_s": 0.05,
+    "recovery_propellant_kg": 0.0016994548138704602,
+    "recovery_propellant_fraction": 8.497274069352301e-05,
+    "total_event_delta_v_m_s": 0.1,
+    "total_event_propellant_fraction": 0.00016993826102051912,
+    "spacecraft_mass_kg": 20.0,
+    "isp_s": 60.0,
+    "slot_tolerance_deg": 0.5,
+    "max_phasing_orbits": 5000,
+    "continuous_slot_lap_time_s": 283921938.73215234,
+    "slot_recovery_found": true,
+    "slot_recovery_orbits": 1,
+    "slot_recovery_time_s": 5553.732906532015,
+    "slot_recovery_phase_error_deg": 0.007041878677227942,
+    "best_slot_orbits": 1,
+    "best_slot_time_s": 5553.732906532015,
+    "best_slot_phase_error_deg": 0.007041878677227942
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "atmospheric_density_from_altitude",
+   "args": {
+    "altitude_km": 0.0
+   },
+   "out": {
+    "altitude_km": 0.0,
+    "density_kg_m3": 1.225000018124288
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "atmospheric_density_from_altitude",
+   "args": {
+    "altitude_km": 86.0
+   },
+   "out": {
+    "altitude_km": 86.0,
+    "density_kg_m3": 6.9577674065785144e-06
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "atmospheric_density_from_altitude",
+   "args": {
+    "altitude_km": 150.0
+   },
+   "out": {
+    "altitude_km": 150.0,
+    "density_kg_m3": 2.076e-09
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "atmospheric_density_from_altitude",
+   "args": {
+    "altitude_km": 300.0
+   },
+   "out": {
+    "altitude_km": 300.0,
+    "density_kg_m3": 2.418000000000001e-11
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "atmospheric_density_from_altitude",
+   "args": {
+    "altitude_km": 400.0
+   },
+   "out": {
+    "altitude_km": 400.0,
+    "density_kg_m3": 3.7249999999999955e-12
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "atmospheric_density_from_altitude",
+   "args": {
+    "altitude_km": 550.0
+   },
+   "out": {
+    "altitude_km": 550.0,
+    "density_kg_m3": 3.1827689202956566e-13
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "atmospheric_density_from_altitude",
+   "args": {
+    "altitude_km": 799.0
+   },
+   "out": {
+    "altitude_km": 799.0,
+    "density_kg_m3": 1.1832700839921956e-14
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "atmospheric_density_from_altitude",
+   "args": {
+    "altitude_km": 1000.0
+   },
+   "out": {
+    "altitude_km": 1000.0,
+    "density_kg_m3": 3.019000000000005e-15
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "ballistic_coefficient",
+   "args": {
+    "mass_kg": 100.0,
+    "drag_coefficient": 2.2,
+    "drag_area_m2": 1.0
+   },
+   "out": {
+    "mass_kg": 100.0,
+    "drag_coefficient": 2.2,
+    "drag_area_m2": 1.0,
+    "ballistic_coefficient_kg_m2": 45.45454545454545
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "drag_force_acceleration_from_altitude",
+   "args": {
+    "altitude_km": 400.0,
+    "mass_kg": 100.0,
+    "drag_coefficient": 2.2,
+    "drag_area_m2": 1.0
+   },
+   "out": {
+    "altitude_km": 400.0,
+    "density_kg_m3": 3.7249999999999955e-12,
+    "circular_speed_m_s": 7668.558172521249,
+    "drag_coefficient": 2.2,
+    "drag_area_m2": 1.0,
+    "mass_kg": 100.0,
+    "drag_force_n": 0.00024096079926479034,
+    "drag_accel_m_s2": 2.4096079926479035e-06,
+    "ballistic_coefficient_kg_m2": 45.45454545454545
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "circular_orbit_drag_decay_rate",
+   "args": {
+    "altitude_km": 400.0,
+    "ballistic_coefficient_kg_m2": 50.0
+   },
+   "out": {
+    "altitude_km": 400.0,
+    "density_kg_m3": 3.7249999999999955e-12,
+    "ballistic_coefficient_kg_m2": 50.0,
+    "decay_rate_m_s": -0.0038724010724934853,
+    "decay_rate_m_day": -334.57545266343715,
+    "decay_rate_km_day": -0.33457545266343713
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "circular_orbit_drag_decay_rate",
+   "args": {
+    "altitude_km": 600.0,
+    "ballistic_coefficient_kg_m2": 100.0
+   },
+   "out": {
+    "altitude_km": 600.0,
+    "density_kg_m3": 1.4539999999999974e-13,
+    "ballistic_coefficient_kg_m2": 100.0,
+    "decay_rate_m_s": -7.66836965626403e-05,
+    "decay_rate_m_day": -6.625471383012122,
+    "decay_rate_km_day": -0.006625471383012122
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "drag_lifetime_range_estimate",
+   "args": {
+    "initial_altitude_km": 400.0,
+    "ballistic_coefficient_kg_m2": 50.0,
+    "deorbit_altitude_km": 120.0
+   },
+   "out": {
+    "initial_altitude_km": 400.0,
+    "deorbit_altitude_km": 120.0,
+    "ballistic_coefficient_kg_m2": 50.0,
+    "low_drag_density_scale": 0.3,
+    "nominal_density_scale": 1.0,
+    "high_drag_density_scale": 3.0,
+    "low_drag_lifetime_s": 44560108.73142469,
+    "nominal_lifetime_s": 13368032.6194274,
+    "high_drag_lifetime_s": 4456010.8731424725,
+    "integration_step_km": 1.0
+   }
+  },
+  {
+   "group": "orbitalCalculator",
+   "fn": "drag_lifetime_range_estimate",
+   "args": {
+    "initial_altitude_km": 550.0,
+    "ballistic_coefficient_kg_m2": 100.0,
+    "deorbit_altitude_km": 150.0
+   },
+   "out": {
+    "initial_altitude_km": 550.0,
+    "deorbit_altitude_km": 150.0,
+    "ballistic_coefficient_kg_m2": 100.0,
+    "low_drag_density_scale": 0.3,
+    "nominal_density_scale": 1.0,
+    "high_drag_density_scale": 3.0,
+    "low_drag_lifetime_s": 1228750682.907752,
+    "nominal_lifetime_s": 368625204.8723248,
+    "high_drag_lifetime_s": 122875068.29077512,
+    "integration_step_km": 1.0
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 2.2,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.00010554763368795184,
+    "alpha": 1.0834434542756275,
+    "specific_attenuation_db_km": 0.007314530098926944
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 2.2,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.00011178362496300052,
+    "alpha": 1.0256576023870754,
+    "specific_attenuation_db_km": 0.006179305830543421
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 2.2,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.0001180196162380492,
+    "alpha": 0.9739783975066177,
+    "specific_attenuation_db_km": 0.005329841331624876
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 2.2,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.00010801041898310543,
+    "alpha": 1.0598248020572674,
+    "specific_attenuation_db_km": 0.006824584246324527
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 2.2,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.00011178362496300052,
+    "alpha": 1.0256576023870754,
+    "specific_attenuation_db_km": 0.006179305830543421
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 2.2,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.00011555683094289562,
+    "alpha": 0.9937216837421573,
+    "specific_attenuation_db_km": 0.005637660985199877
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 2.2,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.00011178362496300052,
+    "alpha": 1.0256576023870754,
+    "specific_attenuation_db_km": 0.006179305830543421
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 2.2,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.00011178362496300052,
+    "alpha": 1.0256576023870754,
+    "specific_attenuation_db_km": 0.006179305830543421
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 2.2,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.00011178362496300052,
+    "alpha": 1.0256576023870754,
+    "specific_attenuation_db_km": 0.006179305830543421
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.004686478871080378,
+    "alpha": 1.3740524465357926,
+    "specific_attenuation_db_km": 1.012326380515
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.004347048991513471,
+    "alpha": 1.3681877779951908,
+    "specific_attenuation_db_km": 0.9177080258450669
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.0040076191119465645,
+    "alpha": 1.3613296798492145,
+    "specific_attenuation_db_km": 0.8236538468387575
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.0045524275423881955,
+    "alpha": 1.3718407984837495,
+    "specific_attenuation_db_km": 0.9748985165019357
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.004347048991513471,
+    "alpha": 1.3681877779951908,
+    "specific_attenuation_db_km": 0.9177080258450669
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.004141670440638747,
+    "alpha": 1.364172463082192,
+    "specific_attenuation_db_km": 0.8607234473611419
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.004347048991513471,
+    "alpha": 1.3681877779951908,
+    "specific_attenuation_db_km": 0.9177080258450669
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.004347048991513471,
+    "alpha": 1.3681877779951908,
+    "specific_attenuation_db_km": 0.9177080258450669
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.004347048991513471,
+    "alpha": 1.3681877779951908,
+    "specific_attenuation_db_km": 0.9177080258450669
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 10.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.012153793975923984,
+    "alpha": 1.256516213009001,
+    "specific_attenuation_db_km": 1.6576591149746214
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 10.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.011729429146503366,
+    "alpha": 1.2371441004955788,
+    "specific_attenuation_db_km": 1.4830220010604889
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 10.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.011305064317082749,
+    "alpha": 1.216317623284761,
+    "specific_attenuation_db_km": 1.3175290363806822
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 10.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.011986199215832005,
+    "alpha": 1.2490294614739623,
+    "specific_attenuation_db_km": 1.5876145892264095
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 10.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.011729429146503366,
+    "alpha": 1.2371441004955788,
+    "specific_attenuation_db_km": 1.4830220010604889
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 10.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.011472659077174728,
+    "alpha": 1.224726725981033,
+    "specific_attenuation_db_km": 1.3817773172372787
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 10.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.011729429146503366,
+    "alpha": 1.2371441004955788,
+    "specific_attenuation_db_km": 1.4830220010604889
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 10.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.011729429146503366,
+    "alpha": 1.2371441004955788,
+    "specific_attenuation_db_km": 1.4830220010604889
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 10.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.011729429146503366,
+    "alpha": 1.2371441004955788,
+    "specific_attenuation_db_km": 1.4830220010604889
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.0238682037863691,
+    "alpha": 1.1815285517615726,
+    "specific_attenuation_db_km": 2.427735147722604
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.024203061156118644,
+    "alpha": 1.1515991963044687,
+    "specific_attenuation_db_km": 2.1897916213019966
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.024537918525868188,
+    "alpha": 1.1224867043670723,
+    "specific_attenuation_db_km": 1.981111692148986
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.024000449289901585,
+    "alpha": 1.169608741469234,
+    "specific_attenuation_db_km": 2.3299657678985644
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.024203061156118644,
+    "alpha": 1.1515991963044687,
+    "specific_attenuation_db_km": 2.1897916213019966
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.024405673022335702,
+    "alpha": 1.1338886756781552,
+    "specific_attenuation_db_km": 2.060315058353806
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.024203061156118644,
+    "alpha": 1.1515991963044687,
+    "specific_attenuation_db_km": 2.1897916213019966
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.024203061156118644,
+    "alpha": 1.1515991963044687,
+    "specific_attenuation_db_km": 2.1897916213019966
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.024203061156118644,
+    "alpha": 1.1515991963044687,
+    "specific_attenuation_db_km": 2.1897916213019966
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.09171004051113654,
+    "alpha": 1.0556420344477733,
+    "specific_attenuation_db_km": 5.700606151620597
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.09387693776663214,
+    "alpha": 1.0198776311671576,
+    "specific_attenuation_db_km": 5.073415344222843
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.09604383502212774,
+    "alpha": 0.9857270282370868,
+    "specific_attenuation_db_km": 4.541404087522846
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.09256581507231913,
+    "alpha": 1.041317506425736,
+    "specific_attenuation_db_km": 5.440237227524317
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.09387693776663214,
+    "alpha": 1.0198776311671576,
+    "specific_attenuation_db_km": 5.073415344222843
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.09518806046094515,
+    "alpha": 0.9990283826506019,
+    "specific_attenuation_db_km": 4.741346919762972
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.09387693776663214,
+    "alpha": 1.0198776311671576,
+    "specific_attenuation_db_km": 5.073415344222843
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.09387693776663214,
+    "alpha": 1.0198776311671576,
+    "specific_attenuation_db_km": 5.073415344222843
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.09387693776663214,
+    "alpha": 1.0198776311671576,
+    "specific_attenuation_db_km": 5.073415344222843
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.24013905505451505,
+    "alpha": 0.9479462242955177,
+    "specific_attenuation_db_km": 9.794787045219238
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.2346992539683464,
+    "alpha": 0.9311148757869323,
+    "specific_attenuation_db_km": 8.962887672881253
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.22925945288217775,
+    "alpha": 0.9134847886723908,
+    "specific_attenuation_db_km": 8.17166411065607
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.23799070982234952,
+    "alpha": 0.9413909379020259,
+    "specific_attenuation_db_km": 9.461390558326494
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.2346992539683464,
+    "alpha": 0.9311148757869323,
+    "specific_attenuation_db_km": 8.962887672881253
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.23140779811434328,
+    "alpha": 0.920546488131555,
+    "specific_attenuation_db_km": 8.479277740474547
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.2346992539683464,
+    "alpha": 0.9311148757869323,
+    "specific_attenuation_db_km": 8.962887672881253
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.2346992539683464,
+    "alpha": 0.9311148757869323,
+    "specific_attenuation_db_km": 8.962887672881253
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.2346992539683464,
+    "alpha": 0.9311148757869323,
+    "specific_attenuation_db_km": 8.962887672881253
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 45.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.5518345369068176,
+    "alpha": 0.8351103649899265,
+    "specific_attenuation_db_km": 14.475592138518563
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 45.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.544773446190334,
+    "alpha": 0.8240329445400676,
+    "specific_attenuation_db_km": 13.684318886735555
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 45.0,
+    "elevation_deg": 10.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.5377123554738503,
+    "alpha": 0.8126645928147606,
+    "specific_attenuation_db_km": 12.919413023900173
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 45.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.5490458943931755,
+    "alpha": 0.8307695929884018,
+    "specific_attenuation_db_km": 14.159935247788153
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 45.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.544773446190334,
+    "alpha": 0.8240329445400676,
+    "specific_attenuation_db_km": 13.684318886735555
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 45.0,
+    "elevation_deg": 40.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.5405009979874924,
+    "alpha": 0.8171897949690214,
+    "specific_attenuation_db_km": 13.218356166219742
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 45.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 0.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.544773446190334,
+    "alpha": 0.8240329445400676,
+    "specific_attenuation_db_km": 13.684318886735555
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 45.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 45.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.544773446190334,
+    "alpha": 0.8240329445400676,
+    "specific_attenuation_db_km": 13.684318886735555
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p838_3",
+   "args": {
+    "frequency_ghz": 45.0,
+    "elevation_deg": 90.0,
+    "polarization_tilt_deg": 90.0,
+    "rain_rate_mm_h": 50.0
+   },
+   "out": {
+    "k": 0.544773446190334,
+    "alpha": 0.8240329445400676,
+    "specific_attenuation_db_km": 13.684318886735555
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 13.06084137352809
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 5.8189428071709415
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 1.0895240568863127
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 9.283360486359728
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 19.527778676355595
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 0.6320570878780869
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 8.214841570129263
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 3.9496491737305126
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 0.6224923434596217
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 6.25042064087798
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 11.940880755292662
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 0.35664649516521807
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 4.5548363138978
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 1.4068803016372713
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 0.30544276181605157
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 2.035912510766488
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 5.74934775044498
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 0.1696205058221457
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 3.510288773876156
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 1.0560934285548473
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 0.22302610135488055
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 1.4601451134084193
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 4.031513993446823
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 0.11140155652103698
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 2.906057471325004
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 0.8581515125763363
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 0.17754807156411775
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 1.1617700829041762
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 3.04815280345145
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 8.2,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 0.07767838362108292
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 29.92123728571667
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 14.526307397241982
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 2.963812420744908
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 20.48419046496436
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 40.003303132348854
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 1.8455337987588059
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 19.477667525030338
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 10.241084545191022
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 1.7651073290593453
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 14.5997587303929
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 25.75615530599055
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 1.0853981819236966
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 11.35917580785377
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 3.8570372006253404
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 0.9205537436662741
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 5.290969932642915
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 13.660048908457625
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 0.5516951870651468
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 9.032636230940499
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 2.997130019826747
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 0.6980563857258145
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 4.030806529431556
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 10.117189384241486
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 0.4114735189452419
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 8.047768194711999
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 2.641022603463583
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 0.6072408667996996
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 3.54888537987191
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 8.384467546962975
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 0.2903232215984327
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 71.28547353621276
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 37.865378618303694
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 8.452854045717379
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 46.47400104335538
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 84.03933009339715
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 5.305048332817056
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 48.1536980760766
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 27.807981818694582
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 5.264116109724543
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 34.91615202603399
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 56.755526788877084
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 3.242319152303714
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 29.74727752931758
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 11.160310065153961
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 2.9430226919803837
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 14.203856232051534
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 33.42392059080466
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 1.749812992220593
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 24.573334448676068
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 9.044653795403075
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 2.336757587871651
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 11.660171305064098
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 26.48872805083906
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 1.3560115724299489
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 23.27842122405742
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 8.52797899086623
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 2.1889252692320613
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 11.307078928255052
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 23.95984530736138
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 20.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 1.0640858408372746
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 127.77122316635575
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 72.09979204890354
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 17.098372469157102
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 82.29408453967191
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 141.03991143535492
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 5.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 10.828297534091178
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 88.16340285356615
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 54.20556804817354
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 10.924853433566934
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 63.44045992139574
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 97.49878356620108
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 10.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 6.76273376513109
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 56.406316525440864
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 22.612560117572528
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 6.3717693043485735
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 27.47123533023311
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 60.76213659975563
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 25.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 3.7812108925037333
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 47.75887154501094
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 18.83148401118768
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 5.212053828966353
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 23.598445676264777
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 50.175659422266015
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 40.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 3.0006858696205008
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 47.166485812793894
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 18.5910181446286
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 1.0
+   },
+   "out": {
+    "attenuation_db": 5.134108510745953
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.1
+   },
+   "out": {
+    "attenuation_db": 24.405037482942912
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 10.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 48.110775406464406
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 30.0,
+    "elevation_deg": 70.0,
+    "station_latitude_deg": 60.0,
+    "station_height_km": 0.05,
+    "rain_height_km": 2.5,
+    "rain_rate_r001_mm_h": 25.0,
+    "polarization_tilt_deg": 45.0,
+    "exceedance_percentage": 0.5
+   },
+   "out": {
+    "attenuation_db": 2.52601423878407
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "p618_14_rain_attenuation",
+   "args": {
+    "frequency_ghz": 12.0,
+    "elevation_deg": 30.0,
+    "station_latitude_deg": 35.7,
+    "station_height_km": 5.0,
+    "rain_height_km": 4.5,
+    "rain_rate_r001_mm_h": 50.0,
+    "polarization_tilt_deg": 0.0,
+    "exceedance_percentage": 0.01
+   },
+   "out": {
+    "attenuation_db": 0.0
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "free_space_link_ledger",
+   "args": {
+    "range_km": 1200.0,
+    "frequency_ghz": 8.2,
+    "tx_power_w": 5.0,
+    "tx_gain_dbi": 6.0,
+    "rx_gain_dbi": 47.0,
+    "data_rate_bps": 50000000.0,
+    "system_noise_temperature_k": 200.0,
+    "required_eb_n0_db": 4.4,
+    "tx_line_loss_db": 1.0,
+    "rx_line_loss_db": 0.5,
+    "misc_loss_db": 2.0
+   },
+   "out": {
+    "tx_power_dbw": 6.989700043360188,
+    "tx_gain_dbi": 6.0,
+    "rx_gain_dbi": 47.0,
+    "free_space_path_loss_db": 172.3076851905102,
+    "eirp_dbw": 11.989700043360187,
+    "received_power_dbw": -115.81798514715001,
+    "noise_density_dbw_hz": -205.58886721657785,
+    "cn0_db_hz": 89.77088206942784,
+    "eb_n0_db": 12.781182026067654,
+    "margin_db": 8.381182026067654,
+    "margin_pass": true
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "free_space_link_ledger",
+   "args": {
+    "range_km": 2500.0,
+    "frequency_ghz": 2.2,
+    "tx_power_w": 2.0,
+    "tx_gain_dbi": 0.0,
+    "rx_gain_dbi": 35.0,
+    "data_rate_bps": 64000.0,
+    "system_noise_temperature_k": 300.0,
+    "required_eb_n0_db": 9.6,
+    "tx_line_loss_db": 0.5,
+    "rx_line_loss_db": 1.0,
+    "misc_loss_db": 3.0
+   },
+   "out": {
+    "tx_power_dbw": 3.010299956639812,
+    "tx_gain_dbi": 0.0,
+    "rx_gain_dbi": 35.0,
+    "free_space_path_loss_db": 167.25503701176825,
+    "eirp_dbw": 2.510299956639812,
+    "received_power_dbw": -133.74473705512844,
+    "noise_density_dbw_hz": -203.82795462602104,
+    "cn0_db_hz": 70.0832175708926,
+    "eb_n0_db": 22.021417831053725,
+    "margin_db": 12.421417831053725,
+    "margin_pass": true
+   }
+  },
+  {
+   "group": "linkBudget",
+   "fn": "free_space_link_ledger",
+   "args": {
+    "range_km": 900.0,
+    "frequency_ghz": 26.0,
+    "tx_power_w": 10.0,
+    "tx_gain_dbi": 20.0,
+    "rx_gain_dbi": 55.0,
+    "data_rate_bps": 1000000000.0,
+    "system_noise_temperature_k": 250.0,
+    "required_eb_n0_db": 6.0,
+    "tx_line_loss_db": 0.0,
+    "rx_line_loss_db": 0.0,
+    "misc_loss_db": 0.0
+   },
+   "out": {
+    "tx_power_dbw": 10.0,
+    "tx_gain_dbi": 20.0,
+    "rx_gain_dbi": 55.0,
+    "free_space_path_loss_db": 179.8321003700862,
+    "eirp_dbw": 30.0,
+    "received_power_dbw": -94.83210037008621,
+    "noise_density_dbw_hz": -204.6197670864973,
+    "cn0_db_hz": 109.78766671641108,
+    "eb_n0_db": 19.78766671641108,
+    "margin_db": 13.787666716411081,
+    "margin_pass": true
+   }
+  },
+  {
+   "group": "conjunction",
+   "fn": "collision_probability_2d",
+   "args": {
+    "mean_plane_km": [
+     0.0,
+     0.0
+    ],
+    "covariance_plane_km2": [
+     [
+      0.01,
+      0.0
+     ],
+     [
+      0.0,
+      0.01
+     ]
+    ],
+    "hard_body_radius_km": 0.01
+   },
+   "out": {
+    "collision_probability": 0.0049875208073176785
+   }
+  },
+  {
+   "group": "conjunction",
+   "fn": "collision_probability_2d",
+   "args": {
+    "mean_plane_km": [
+     0.2,
+     0.0
+    ],
+    "covariance_plane_km2": [
+     [
+      0.04,
+      0.0
+     ],
+     [
+      0.0,
+      0.01
+     ]
+    ],
+    "hard_body_radius_km": 0.02
+   },
+   "out": {
+    "collision_probability": 0.006035124775425863
+   }
+  },
+  {
+   "group": "conjunction",
+   "fn": "collision_probability_2d",
+   "args": {
+    "mean_plane_km": [
+     0.5,
+     0.1
+    ],
+    "covariance_plane_km2": [
+     [
+      0.09,
+      0.03
+     ],
+     [
+      0.03,
+      0.02
+     ]
+    ],
+    "hard_body_radius_km": 0.015
+   },
+   "out": {
+    "collision_probability": 0.0007483799676746882
+   }
+  },
+  {
+   "group": "conjunction",
+   "fn": "collision_probability_2d",
+   "args": {
+    "mean_plane_km": [
+     1.0,
+     0.0
+    ],
+    "covariance_plane_km2": [
+     [
+      0.25,
+      0.0
+     ],
+     [
+      0.0,
+      0.0004
+     ]
+    ],
+    "hard_body_radius_km": 0.01
+   },
+   "out": {
+    "collision_probability": 0.0006562736883359118
+   }
+  },
+  {
+   "group": "conjunction",
+   "fn": "collision_probability_2d",
+   "args": {
+    "mean_plane_km": [
+     0.05,
+     0.0
+    ],
+    "covariance_plane_km2": [
+     [
+      0.0001,
+      0.0
+     ],
+     [
+      0.0,
+      0.01
+     ]
+    ],
+    "hard_body_radius_km": 0.01
+   },
+   "out": {
+    "collision_probability": 1.3759584728166392e-06
+   }
+  },
+  {
+   "group": "conjunction",
+   "fn": "collision_probability_2d",
+   "args": {
+    "mean_plane_km": [
+     2.0,
+     0.0
+    ],
+    "covariance_plane_km2": [
+     [
+      0.01,
+      0.0
+     ],
+     [
+      0.0,
+      0.01
+     ]
+    ],
+    "hard_body_radius_km": 0.01
+   },
+   "out": {
+    "collision_probability": 0.0
+   }
+  },
+  {
+   "group": "conjunction",
+   "fn": "collision_probability_2d",
+   "args": {
+    "mean_plane_km": [
+     0.03,
+     0.02
+    ],
+    "covariance_plane_km2": [
+     [
+      2e-05,
+      1e-05
+     ],
+     [
+      1e-05,
+      0.0004
+     ]
+    ],
+    "hard_body_radius_km": 0.005
+   },
+   "out": {
+    "collision_probability": 9.815178073586716e-10
+   }
+  },
+  {
+   "group": "conjunction",
+   "fn": "collision_probability_2d",
+   "args": {
+    "mean_plane_km": [
+     0.0,
+     0.3
+    ],
+    "covariance_plane_km2": [
+     [
+      0.5,
+      -0.2
+     ],
+     [
+      -0.2,
+      0.3
+     ]
+    ],
+    "hard_body_radius_km": 0.02
+   },
+   "out": {
+    "collision_probability": 0.0004913484698005996
+   }
+  },
+  {
+   "group": "conjunction",
+   "fn": "ric_basis",
+   "args": {
+    "state_eci_km_km_s": [
+     6878.0,
+     0.0,
+     0.0,
+     0.0,
+     7.6126,
+     0.0
+    ]
+   },
+   "out": {
+    "basis_columns": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  },
+  {
+   "group": "conjunction",
+   "fn": "ric_basis",
+   "args": {
+    "state_eci_km_km_s": [
+     4000.0,
+     3000.0,
+     4500.0,
+     -5.0,
+     1.5,
+     4.0
+    ]
+   },
+   "out": {
+    "basis_columns": [
+     [
+      0.5946353169977331,
+      -0.7951604312115655,
+      0.1188643277625491
+     ],
+     [
+      0.4459764877482998,
+      0.20320766575406674,
+      -0.87167173692536
+     ],
+     [
+      0.6689647316224497,
+      0.5713374950186805,
+      0.4754573110501964
+     ]
+    ]
+   }
+  },
+  {
+   "group": "conjunction",
+   "fn": "ric_basis",
+   "args": {
+    "state_eci_km_km_s": [
+     -2000.0,
+     6500.0,
+     1000.0,
+     -6.8,
+     -2.0,
+     2.9
+    ]
+   },
+   "out": {
+    "basis_columns": [
+     [
+      -0.29095718698132317,
+      -0.8705036086527292,
+      0.3969475817617378
+     ],
+     [
+      0.9456108576893003,
+      -0.32474243752635223,
+      -0.01903825332190589
+     ],
+     [
+      0.14547859349066158,
+      0.3698186266158309,
+      0.9176438101158638
+     ]
+    ]
+   }
+  },
+  {
+   "group": "conjunction",
+   "fn": "project_combined_covariance",
+   "args": {
+    "primary_state": [
+     4000.0,
+     3000.0,
+     4500.0,
+     -5.0,
+     1.5,
+     4.0
+    ],
+    "secondary_state": [
+     4000.5,
+     3000.0,
+     4499.8,
+     5.5,
+     -1.0,
+     3.0
+    ],
+    "primary_sigma_ric_m": [
+     50.0,
+     200.0,
+     50.0
+    ],
+    "secondary_sigma_ric_m": [
+     100.0,
+     1000.0,
+     100.0
+    ],
+    "encounter_basis_rows": [
+     [
+      0.06728000286824168,
+      0.6011082223466264,
+      -0.7963305257500356
+     ],
+     [
+      0.23911404992936725,
+      0.7651649597737578,
+      0.5977851248239617
+     ],
+     [
+      0.9686577684303292,
+      -0.23063280200722125,
+      -0.0922531208028885
+     ]
+    ]
+   },
+   "out": {
+    "encounter_plane_covariance_km2": [
+     [
+      0.15606114101585042,
+      0.1685359532010816
+     ],
+     [
+      0.1685359532010816,
+      0.2329190958598338
+     ]
+    ],
+    "sigma_major_km": 0.6060955200212912,
+    "sigma_minor_km": 0.14706616703309006
+   }
+  }
+ ]
+}

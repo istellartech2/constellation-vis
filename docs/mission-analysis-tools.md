@@ -9,6 +9,7 @@
 | 軌道計算機 | 軌道・電力 › 軌道計算機 | `src/lib/orbitalCalculator/core.ts`、`registry.ts`、`src/components/analysis/OrbitalCalculator.tsx` | `tests/orbitalCalculator.test.ts` |
 | RF 回線設計 | 通信・アクセス › RF回線設計 | `src/lib/linkBudget.ts`、`src/components/analysis/LinkBudgetAnalysis.tsx` | `tests/linkBudget.test.ts` |
 | 近接接近評価 | 軌道・電力 › 近接接近評価 | `src/lib/conjunction.ts`、`src/components/analysis/ConjunctionAnalysis.tsx` | `tests/conjunction.test.ts` |
+| OEL 出力との照合（3 ツール共通） | — | `tests/generate_oel_reference_data.py`、`tests/oel_reference_data.json` | `tests/oelReference.test.ts` |
 
 ---
 
@@ -123,3 +124,29 @@ X 帯 3.5 dB、Ku 帯 9 dB、20 GHz 25 dB 程度。
 
 限界: TEME 系の SGP4 伝搬で、運用の共分散（CDM）・時間発展・速度不確かさ・長時間遭遇（非線形相対運動）は扱わない。
 カタログ全体のスクリーニングや回避噴射の計画ではない。教育・概念設計用。
+
+---
+
+## 4. OEL 出力との照合
+
+移植の数値は、OEL の Python 実装を実際に実行して得た参照値と突き合わせている。
+
+- 生成: `python -I tests/generate_oel_reference_data.py <OEL の clone> [出力先]`。OEL は同梱しない。
+  依存は OEL の `pyproject.toml` のうち numpy・scipy・pyerfa・PyYAML・jsonschema・tqdm・matplotlib
+  （Rust 拡張 `oel-rust-*` は不要で、OEL の数値バックエンドは `python` を指定する）。
+  出力 `tests/oel_reference_data.json` には OEL のコミット ID を記録する（現在 `337f79bd`）。
+- 照合: `tests/oelReference.test.ts` が OEL の出力フィールドをすべて TS 側と 1 対 1 で比べる。
+  移植側が返さないフィールド（入力のエコー、途中の半径・平均運動など）は `NOT_PORTED` に理由つきで列挙し、
+  対応のないフィールドが増えたらテストが落ちる。
+- 対象（289 ケース）:
+  - 軌道計算機 34 関数。円・楕円・要素変換（円・赤道・双曲線を含む）、ホーマン・位相・待ち時間、
+    面変更、SSO・J2、HCW、食、地上軌跡、回帰、突入界面、ロケット方程式、ミッション回復、USSA-1976 密度、抗力、寿命。
+  - RF: P.838-3 の k・α・比減衰（7 周波数 × 3 仰角 × 3 偏波）、P.618-14 の降雨減衰（4 周波数 × 5 仰角 ×
+    緯度・時間率 6 通り、局が降雨高より上の場合を含む）、自由空間回線式（3 例）。
+  - 近接接近: 2D Pc（8 例。等方・強い相関・細長い分布・遠方を含む）、RIC 基底、遭遇面への共分散射影。
+- 結果: 閉形式の移植は相対 1e−14 以下（丸め誤差のみ）、2D Pc は相対 2×10⁻¹⁰ で一致する（求積法の違い）。
+  テストの許容差は相対 1e−12（Pc は 1e−8）。
+- 照合していないもの: 時系列の部分（RF の 24 時間評価、TCA 探索）。OEL は独自の伝搬器と時刻系を使い、
+  本プロジェクトは SGP4（TEME）なので同一入力を作れない。これらは各テストの単体検証に依る。
+  大気ガス損失は意図的に簡易化（2.2 節）しているので P.676 とは比べていない。
+

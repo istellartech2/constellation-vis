@@ -733,9 +733,9 @@ RGT/J2 補正と J3 は [RGT §4.1](RGTorbit.md#implemented-rates)・[摂動モ�
 | `src/lib/constellationDesign/coverageKernel.ts` | `accumulateCoverage`, `accumulateGaps`, `buildRegionGrid` | `tests/constellationDesign-kernel.test.ts` |
 | `src/lib/constellationDesign/enumerate.ts` | `runDesign`, `enumerateAnalytic`, `rankCandidates` | `tests/constellationDesign-enumerate.test.ts` |
 | `src/lib/constellationDesign/starSizing.ts` | `enumerateStarCandidates` | `tests/constellationDesign-starSizing.test.ts` |
-| `src/lib/orbitalCalculator/core.ts`, `registry.ts` | `hohmannTransfer`, `sunSynchronousInclination`, `missionRecoveryFromIntrackImpulse`, `rvToRobustElements`, `dragLifetimeRange` 他, `CALCULATORS` | `tests/orbitalCalculator.test.ts` |
-| `src/lib/linkBudget.ts` | `computeLinkLedger`, `p838RainCoefficients`, `p618RainAttenuationDb`, `evaluateLinkBudgetTimeline` | `tests/linkBudget.test.ts` |
-| `src/lib/conjunction.ts` | `screenSampledPair`, `assessConjunction`, `collisionProbability2d`, `encounterGeometry` | `tests/conjunction.test.ts` |
+| `src/lib/orbitalCalculator/core.ts`, `registry.ts` | `hohmannTransfer`, `sunSynchronousInclination`, `missionRecoveryFromIntrackImpulse`, `rvToRobustElements`, `dragLifetimeRange` 他, `CALCULATORS` | `tests/orbitalCalculator.test.ts`, `oelReference.test.ts` |
+| `src/lib/linkBudget.ts` | `computeLinkLedger`, `p838RainCoefficients`, `p618RainAttenuationDb`, `evaluateLinkBudgetTimeline` | `tests/linkBudget.test.ts`, `oelReference.test.ts` |
+| `src/lib/conjunction.ts` | `screenSampledPair`, `assessConjunction`, `collisionProbability2d`, `encounterGeometry` | `tests/conjunction.test.ts`, `oelReference.test.ts` |
 | `src/lib/config.ts`, `tomlParsers.ts` | `parseConfigBundle`, `buildConfigBundle` | `tests/constellationParser.test.ts`, `constellationSerializer.test.ts` |
 
 検証コマンド: `bun run test`（Bun ネイティブテストランナー）、`bun run lint`、`bun run build`。ISL は `scripts/analysis/verify-isl-routing.ts` / `scripts/analysis/bench-isl.ts` に数値検証・ベンチもある。
