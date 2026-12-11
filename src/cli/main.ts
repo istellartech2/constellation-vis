@@ -5,15 +5,18 @@ import { analyzeLinkDuty } from "../lib/linkDutyAnalysis";
 import { loadScenario } from "./scenarioParser";
 import { serializeJson, writeCsvOutput } from "./output";
 
-interface CliOptions {
+interface AnalysisOptions {
   inputPath: string;
-  outputPath?: string;
-  format: "json" | "csv";
   pretty: boolean;
   summaryOnly: boolean;
   durationHours?: number;
   stepSeconds?: number;
 }
+
+type CliOptions = AnalysisOptions & (
+  | { format: "json"; outputPath?: string }
+  | { format: "csv"; outputPath: string }
+);
 
 const HELP = `constelation-cli ${version}
 
@@ -43,23 +46,24 @@ export function parseCliArguments(args: string[]): CliOptions | "help" | "versio
   if (args[0] !== "analyze" || !args[1] || args[1].startsWith("-")) {
     throw new Error("Expected: constelation-cli analyze <scenario.toml>");
   }
-  const options: CliOptions = {
+  const options: AnalysisOptions = {
     inputPath: args[1],
-    format: "json",
     pretty: false,
     summaryOnly: false,
   };
+  let format: CliOptions["format"] = "json";
+  let outputPath: string | undefined;
   for (let index = 2; index < args.length; index += 1) {
     const argument = args[index];
     switch (argument) {
       case "--output":
-        options.outputPath = args[++index];
-        if (!options.outputPath) throw new Error("--output requires a path");
+        outputPath = args[++index];
+        if (!outputPath) throw new Error("--output requires a path");
         break;
       case "--format": {
-        const format = args[++index];
-        if (format !== "json" && format !== "csv") throw new Error("--format must be json or csv");
-        options.format = format;
+        const value = args[++index];
+        if (value !== "json" && value !== "csv") throw new Error("--format must be json or csv");
+        format = value;
         break;
       }
       case "--pretty":
@@ -78,10 +82,11 @@ export function parseCliArguments(args: string[]): CliOptions | "help" | "versio
         throw new Error(`Unknown option: ${argument}`);
     }
   }
-  if (options.format === "csv" && !options.outputPath) {
-    throw new Error("CSV output requires --output <directory>");
+  if (format === "csv") {
+    if (!outputPath) throw new Error("CSV output requires --output <directory>");
+    return { ...options, format, outputPath };
   }
-  return options;
+  return outputPath ? { ...options, format, outputPath } : { ...options, format };
 }
 
 export async function runCli(args: string[]): Promise<number> {
@@ -102,7 +107,7 @@ export async function runCli(args: string[]): Promise<number> {
     includeSamples: !parsed.summaryOnly,
   });
   if (parsed.format === "csv") {
-    await writeCsvOutput(parsed.outputPath as string, result);
+    await writeCsvOutput(parsed.outputPath, result);
     return 0;
   }
   const output = serializeJson(result, parsed.pretty);

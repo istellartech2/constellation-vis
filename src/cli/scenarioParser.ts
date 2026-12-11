@@ -38,79 +38,47 @@ function parseValue(raw: string): TomlValue {
   return Number.isFinite(number) ? number : value;
 }
 
-function parseNamedTable(text: string, tableName: string): TomlRecord {
-  const result: TomlRecord = {};
-  let active = false;
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith("#")) continue;
+function splitScenario(text: string) {
+  const analysis: string[] = [];
+  const satellites: string[][] = [];
+  const groundstations: string[][] = [];
+  const constellation: string[] = [];
+  let section: string[] | undefined;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
     if (line.startsWith("[")) {
-      active = line === `[${tableName}]`;
-      continue;
+      switch (line) {
+        case "[analysis]":
+          section = analysis;
+          break;
+        case "[[satellites]]":
+          section = [];
+          satellites.push(section);
+          break;
+        case "[[groundstations]]":
+          section = [];
+          groundstations.push(section);
+          break;
+        case "[constellation]":
+        case "[[constellation.shells]]":
+          section = constellation;
+          break;
+        default:
+          section = undefined;
+      }
     }
-    if (!active) continue;
-    const match = line.match(/^([A-Za-z0-9_.-]+)\s*=\s*(.+)$/);
-    if (match) result[match[1]] = parseValue(match[2]);
+    section?.push(raw);
   }
-  return result;
+  return { analysis, satellites, groundstations, constellation };
 }
 
-function parseArrayTable(text: string, tableName: string): TomlRecord[] {
-  const result: TomlRecord[] = [];
-  let current: TomlRecord | null = null;
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith("#")) continue;
-    if (line.startsWith("[[")) {
-      if (current) result.push(current);
-      current = line === `[[${tableName}]]` ? {} : null;
-      continue;
-    }
-    if (line.startsWith("[")) {
-      if (current) result.push(current);
-      current = null;
-      continue;
-    }
-    if (!current) continue;
-    const match = line.match(/^([A-Za-z0-9_.-]+)\s*=\s*(.+)$/);
-    if (match) current[match[1]] = parseValue(match[2]);
+function parseRecord(lines: string[]): TomlRecord {
+  const record: TomlRecord = {};
+  for (const raw of lines) {
+    const match = raw.trim().match(/^([A-Za-z0-9_.-]+)\s*=\s*(.+)$/);
+    if (match) record[match[1]] = parseValue(match[2]);
   }
-  if (current) result.push(current);
-  return result;
-}
-
-function extractArrayTableText(text: string, tableName: string): string {
-  const blocks: string[] = [];
-  let current: string[] | null = null;
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (line.startsWith("[[")) {
-      if (current) blocks.push(current.join("\n"));
-      current = line === `[[${tableName}]]` ? [rawLine] : null;
-      continue;
-    }
-    if (line.startsWith("[") && current) {
-      blocks.push(current.join("\n"));
-      current = null;
-      continue;
-    }
-    if (current) current.push(rawLine);
-  }
-  if (current) blocks.push(current.join("\n"));
-  return blocks.join("\n\n");
-}
-
-function extractConstellationText(text: string): string {
-  const lines: string[] = [];
-  let active = false;
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (line.startsWith("[")) {
-      active = line === "[constellation]" || line === "[[constellation.shells]]";
-    }
-    if (active) lines.push(rawLine);
-  }
-  return lines.join("\n");
+  return record;
 }
 
 function requiredNumber(record: TomlRecord, key: string, context: string): number {
@@ -171,11 +139,11 @@ function satelliteLabel(spec: AnalysisSatellite["spec"], index: number): string 
     (spec.type === "elements" ? `SAT-${spec.elements.satnum}` : `SAT-${index + 1}`);
 }
 
-function buildSatellites(text: string): AnalysisSatellite[] {
-  const satelliteText = extractArrayTableText(text, "satellites");
-  const satelliteRecords = parseArrayTable(text, "satellites");
+function buildSatellites({ satellites, constellation }: ReturnType<typeof splitScenario>): AnalysisSatellite[] {
+  const satelliteText = satellites.map(lines => lines.join("\n")).join("\n\n");
+  const satelliteRecords = satellites.map(parseRecord);
   const base = satelliteText.trim() ? parseSatellitesToml(satelliteText) : [];
-  const constellationText = extractConstellationText(text);
+  const constellationText = constellation.join("\n");
   const generated = constellationText.includes("[[constellation.shells]]")
     ? parseConstellationToml(constellationText)
     : [];
@@ -183,7 +151,7 @@ function buildSatellites(text: string): AnalysisSatellite[] {
   return [...base, ...generated].map((spec, index) => {
     const record = index < base.length ? satelliteRecords[index] : undefined;
     const label = satelliteLabel(spec, index);
-    let id = String(record?.id ?? label ?? `satellite-${index + 1}`);
+    let id = String(record?.id ?? label);
     if (ids.has(id)) id = `${id}-${index + 1}`;
     ids.add(id);
     return { id, label, spec };
@@ -191,7 +159,8 @@ function buildSatellites(text: string): AnalysisSatellite[] {
 }
 
 export function parseScenarioToml(text: string, sourcePath = "<memory>"): ParsedScenario {
-  const analysis = parseNamedTable(text, "analysis");
+  const sections = splitScenario(text);
+  const analysis = parseRecord(sections.analysis);
   const startTime = new Date(String(analysis.startTime ?? ""));
   if (Number.isNaN(startTime.getTime())) throw new Error("analysis.startTime must be a valid UTC timestamp");
   const durationHours = Number(analysis.durationHours ?? 24);
@@ -202,8 +171,8 @@ export function parseScenarioToml(text: string, sourcePath = "<memory>"): Parsed
   if (!Number.isFinite(eventToleranceSeconds) || eventToleranceSeconds <= 0 || eventToleranceSeconds > stepSeconds) {
     throw new Error("analysis.eventToleranceSeconds must be greater than zero and no larger than stepSeconds");
   }
-  const satellites = buildSatellites(text);
-  const terminals = buildTerminals(parseArrayTable(text, "groundstations"));
+  const satellites = buildSatellites(sections);
+  const terminals = buildTerminals(sections.groundstations.map(parseRecord));
   if (satellites.length === 0) throw new Error("At least one satellite or constellation shell is required");
   if (terminals.length === 0) throw new Error("At least one ground station is required");
   if (!terminals.some((terminal) => terminal.kind === "service")) {

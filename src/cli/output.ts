@@ -2,14 +2,18 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { LinkDutyAnalysisResult } from "../lib/linkDutyAnalysis";
 
-function csvCell(value: string | number | null): string {
+type CsvCell = string | number | null;
+
+function csvCell(value: CsvCell): string {
   if (value === null) return "";
   const text = String(value);
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-function csv(headers: string[], rows: Array<Array<string | number | null>>): string {
-  return [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\n") + "\n";
+function csv<K extends string>(columns: K[], rows: Record<K, CsvCell>[]): string {
+  const lines = [columns.join(",")];
+  for (const row of rows) lines.push(columns.map(key => csvCell(row[key])).join(","));
+  return lines.join("\n") + "\n";
 }
 
 export function serializeJson(result: LinkDutyAnalysisResult, pretty = false): string {
@@ -21,12 +25,7 @@ export async function writeCsvOutput(directory: string, result: LinkDutyAnalysis
   await Promise.all([
     writeFile(join(directory, "constellation_summary.csv"), csv(
       ["endToEndDutyRatio", "endToEndSeconds", "satelliteCount", "terminalCount"],
-      [[
-        result.constellationSummary.endToEndDutyRatio,
-        result.constellationSummary.endToEndSeconds,
-        result.constellationSummary.satelliteCount,
-        result.constellationSummary.terminalCount,
-      ]],
+      [result.constellationSummary],
     )),
     writeFile(join(directory, "satellite_duty.csv"), csv(
       [
@@ -36,7 +35,7 @@ export async function writeCsvOutput(directory: string, result: LinkDutyAnalysis
         "averageCommunicationOnSeconds", "maxCommunicationOffSeconds",
         "averageCommunicationOffSeconds", "maxSimultaneousLinks",
       ],
-      result.satellites.map((item) => [item.satelliteId, item.label, ...Object.values(item.duty)]),
+      result.satellites.map(({ satelliteId, label, duty }) => ({ satelliteId, label, ...duty })),
     )),
     writeFile(join(directory, "link_summary.csv"), csv(
       [
@@ -44,7 +43,7 @@ export async function writeCsvOutput(directory: string, result: LinkDutyAnalysis
         "dutyRatio", "maxContactSeconds", "averageContactSeconds", "maxOutageSeconds",
         "averageOutageSeconds",
       ],
-      result.satellites.flatMap((item) => item.links.map((link) => Object.values(link))),
+      result.satellites.flatMap((item) => item.links),
     )),
     writeFile(join(directory, "contact_windows.csv"), csv(
       [
@@ -53,7 +52,7 @@ export async function writeCsvOutput(directory: string, result: LinkDutyAnalysis
         "minOneWayPropagationDelayMs", "maxOneWayPropagationDelayMs",
         "maxAbsUplinkDopplerHz", "maxAbsDownlinkDopplerHz",
       ],
-      result.satellites.flatMap((item) => item.contactWindows.map((window) => Object.values(window))),
+      result.satellites.flatMap((item) => item.contactWindows),
     )),
     writeFile(join(directory, "link_samples.csv"), csv(
       [
@@ -62,7 +61,7 @@ export async function writeCsvOutput(directory: string, result: LinkDutyAnalysis
         "roundTripPropagationDelayMs", "uplinkDopplerHz", "downlinkDopplerHz",
         "uplinkReceivedFrequencyHz", "downlinkReceivedFrequencyHz",
       ],
-      result.samples.map((sample) => Object.values(sample)),
+      result.samples,
     )),
   ]);
 }

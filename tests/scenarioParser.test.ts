@@ -40,3 +40,21 @@ longitudeDeg = 139
     expect(() => parseScenarioToml(text)).toThrow("feeder");
   });
 });
+
+it("keeps CLI metadata attached to its table across interleaved sections", async () => {
+  const fixture = await readFile("tests/transporter-tokyo-tsukuba.toml", "utf8");
+  const manual = fixture.slice(fixture.indexOf("[[satellites]]"), fixture.indexOf("[[groundstations]]"));
+  const text = [
+    fixture.replace('"tokyo-ue"', '"tokyo#ue" # comment'),
+    '[other]\nid = "ignored"\nlatitudeDeg = 999',
+    '[constellation]\nepoch = 2025-05-20T00:00:00Z',
+    manual,
+    '[[constellation.shells]]\ncount = 2\nplanes = 1\napogee_altitude = 500\ninclination = 43',
+    '[analysis]\nstepSeconds = 20',
+  ].join("\n").replaceAll("\n", "\r\n");
+  const scenario = parseScenarioToml(text);
+  expect(scenario.stepSeconds).toBe(20);
+  expect(scenario.satellites).toHaveLength(4);
+  expect(scenario.satellites.slice(0, 2).map(sat => sat.id)).toEqual(["transporter-demo-1", "transporter-demo-1-2"]);
+  expect(scenario.terminals.map(station => station.id)).toEqual(["tokyo#ue", "tsukuba-gateway"]);
+});
