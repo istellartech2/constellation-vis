@@ -15,7 +15,7 @@ import {
   latitudeRanges,
   summarizeCounts,
 } from "./utils/accessMetrics";
-import { BusyOverlay, ChartCard, EmptyState, KpiStrip, MetricList, type Kpi } from "./AnalysisLayout";
+import { ReportDownloads, BusyOverlay, ChartCard, EmptyState, KpiStrip, MetricList, type Kpi } from "./AnalysisLayout";
 import { AnalysisCancelledError, useAccessGridJob } from "./utils/useAccessGridJob";
 
 const DURATION_HOURS = 24;
@@ -221,17 +221,7 @@ export default function GlobalAccessAnalysis({ satText, constText, startTime }: 
         </label>
 
         {result && (
-          <>
-            <button onClick={downloadChartAsPNG} className="analysis-secondary-button">
-              PNG保存
-            </button>
-            <button onClick={downloadChartAsHTML} className="analysis-secondary-button">
-              HTML保存
-            </button>
-            <button onClick={downloadRawData} className="analysis-secondary-button">
-              CSV保存
-            </button>
-          </>
+          <ReportDownloads png={downloadChartAsPNG} html={downloadChartAsHTML} csv={downloadRawData} />
         )}
 
         {error && <span className="analysis-error">{error}</span>}

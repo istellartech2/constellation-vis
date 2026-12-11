@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import ReactECharts from "echarts-for-react";
 import type * as satellite from "satellite.js";
-import { buildSelectableSatellites, satellitePickerLabel } from "../../lib/analysisSatellites";
+import { useSatelliteChoices } from "./utils/useSatelliteChoices";
 import { toSatrec } from "../../lib/satellites";
 import {
   altitudeBandsOverlap,
@@ -73,13 +73,7 @@ function pcTone(pc: number | undefined): "ok" | "warn" | "ng" {
 }
 
 export default function ConjunctionAnalysis({ satText, constText, startTime }: Props) {
-  const satellites = useMemo(() => {
-    try {
-      return buildSelectableSatellites(satText, constText).map((item, index) => ({ ...item, label: satellitePickerLabel(item.spec, index) }));
-    } catch {
-      return [];
-    }
-  }, [satText, constText]);
+  const satellites = useSatelliteChoices(satText, constText, "empty");
   const [mode, setMode] = useState<Mode>("primary");
   const [primaryId, setPrimaryId] = useState(() => satellites[0]?.id ?? "");
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);

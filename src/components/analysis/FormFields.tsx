@@ -1,12 +1,10 @@
-// Small form building blocks shared by the analysis input panels
-// (回線設計・近接接近評価). Same look as the 軌道寿命 / 日照・電力 forms.
 import { useState, type ReactNode } from "react";
 import { numericInputValue, parseNumericInput } from "../../lib/numericInput";
 
 export function HelpLabel({ label, help, htmlFor }: { label: string; help?: string; htmlFor?: string }) {
   return (
     <div className="solar-input-label">
-      <label htmlFor={htmlFor}>{label}</label>
+      {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : <span>{label}</span>}
       {help && (
         <span className="solar-help">
           <button type="button" className="solar-help-button" aria-label={`${label}の説明`}>?</button>
@@ -63,6 +61,44 @@ export function FormSection({ title, note, children }: { title: string; note?: R
       <div className="solar-section-title">{title}</div>
       {note && <div className="solar-section-note">{note}</div>}
       <div className="solar-form-grid">{children}</div>
+    </div>
+  );
+}
+
+export interface NumericField<Input> {
+  key: { [K in keyof Input]: Input[K] extends number ? K : never }[keyof Input];
+  label: string;
+  help: string;
+  step?: number;
+}
+
+// The power and maintenance forms apply edits immediately, including "" as zero.
+export function NumberInputRow({
+  label,
+  help,
+  value,
+  onChange,
+  step,
+  disabled,
+}: {
+  label: string;
+  help: string;
+  value: number;
+  onChange: (next: number) => void;
+  step?: number;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="solar-input-row">
+      <HelpLabel label={label} help={help} />
+      <input
+        className="analysis-input solar-number-input"
+        type="number"
+        step={step}
+        disabled={disabled}
+        value={String(value)}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
     </div>
   );
 }

@@ -2,7 +2,7 @@
 // パスごとの回線成立時間と送れるデータ量を出す。計算は src/lib/linkBudget.ts。
 import { useMemo, useRef, useState } from "react";
 import ReactECharts from "echarts-for-react";
-import { buildSelectableSatellites, satellitePickerLabel } from "../../lib/analysisSatellites";
+import { useSatelliteChoices } from "./utils/useSatelliteChoices";
 import { parseGroundStationsToml } from "../../lib/config";
 import { toSatrec } from "../../lib/satellites";
 import {
@@ -118,13 +118,7 @@ function formatRate(bps: number): string {
 }
 
 export default function LinkBudgetAnalysis({ satText, constText, gsText, startTime }: Props) {
-  const satellites = useMemo(() => {
-    try {
-      return buildSelectableSatellites(satText, constText).map((item, index) => ({ ...item, label: satellitePickerLabel(item.spec, index) }));
-    } catch {
-      return [];
-    }
-  }, [satText, constText]);
+  const satellites = useSatelliteChoices(satText, constText, "empty");
   const stations = useMemo(() => {
     try {
       return gsText ? parseGroundStationsToml(gsText) : [];

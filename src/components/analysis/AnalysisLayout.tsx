@@ -118,3 +118,29 @@ export function BusyOverlay({ progress, detail, onCancel }: { progress: number |
     </div>
   );
 }
+
+export function AnalysisLoading() {
+  return (
+    <div className="analysis-loading-overlay">
+      <div className="analysis-loading-spinner" />
+      <div className="analysis-loading-text">解析中...</div>
+      <div className="analysis-loading-subtext">数秒お待ちください</div>
+    </div>
+  );
+}
+
+export function ReportDownloads({ png, html, csv, json }: {
+  png: () => void;
+  html: () => void;
+  csv: () => void;
+  json?: () => void;
+}) {
+  return (
+    <>
+      <button onClick={png} className="analysis-secondary-button">PNG保存</button>
+      <button onClick={html} className="analysis-secondary-button">HTML保存</button>
+      <button onClick={csv} className="analysis-secondary-button">CSV保存</button>
+      {json && <button onClick={json} className="analysis-secondary-button">JSON保存</button>}
+    </>
+  );
+}

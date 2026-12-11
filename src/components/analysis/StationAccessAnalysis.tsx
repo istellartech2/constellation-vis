@@ -17,7 +17,7 @@ import {
   summarizeStations,
   type StationAccessSummary,
 } from "./utils/accessMetrics";
-import { BusyOverlay, ChartCard, EmptyState, KpiStrip, type Kpi } from "./AnalysisLayout";
+import { ReportDownloads, BusyOverlay, ChartCard, EmptyState, KpiStrip, type Kpi } from "./AnalysisLayout";
 import type { StationVisibilitySample } from "../../lib/visibility";
 import { gridToSamples } from "../../lib/accessGrid";
 import { parseConstellationToml, parseGroundStationsToml, parseSatellitesToml } from "../../lib/config";
@@ -223,17 +223,7 @@ export default function StationAccessAnalysis({
         </button>
 
         {hasResult && (
-          <>
-            <button onClick={downloadChartAsPNG} className="analysis-secondary-button">
-              PNG保存
-            </button>
-            <button onClick={downloadChartAsHTML} className="analysis-secondary-button">
-              HTML保存
-            </button>
-            <button onClick={downloadRawData} className="analysis-secondary-button">
-              CSV保存
-            </button>
-          </>
+          <ReportDownloads png={downloadChartAsPNG} html={downloadChartAsHTML} csv={downloadRawData} />
         )}
 
         {error && <span className="analysis-error">{error}</span>}
