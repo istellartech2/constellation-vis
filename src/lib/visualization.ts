@@ -15,7 +15,7 @@ import {
   type MassStation,
 } from "./massSatelliteLayer";
 import type { CatalogLayerStyle, LayerColorMode } from "./catalogLayers";
-import type { GroundStation } from "./groundStations";
+import { GroundStationLayer, type GroundStationParams } from "./groundStationLayer";
 import {
   sunVectorECI,
   OBLIQUITY,
@@ -81,20 +81,6 @@ import { EARTH_RADIUS_EQUATOR_KM, EARTH_RADIUS_POLAR_KM, EARTH_RADIUS_EQUATOR_M 
 /** Geostationary orbit radius (from Earth's centre) in kilometres. */
 const GEO_RADIUS_KM = 42164;
 
-const STATION_CONE_SEGMENTS = 32;
-
-/**
- * Unit-height cone (apex at the station, scaled to `heightNorm` by the mesh)
- * opening down to `minElevationDeg` — the same elevation that colours
- * satellites visible/hidden and limits ISL ground links.
- */
-function stationConeGeometry(minElevationDeg: number, heightNorm: number): THREE.ConeGeometry {
-  const minEl = THREE.MathUtils.clamp(minElevationDeg, 0, 89.9);
-  const baseRadius = heightNorm * Math.tan(THREE.MathUtils.degToRad(90 - minEl));
-  const geo = new THREE.ConeGeometry(baseRadius, 1, STATION_CONE_SEGMENTS, 1, true);
-  geo.translate(0, -0.5, 0);
-  return geo;
-}
 const FOV_CONE_SEGMENTS = 32;
 const DOWN_AXIS = new THREE.Vector3(0, -1, 0);
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
@@ -172,8 +158,6 @@ const DEFAULT_CAMERA_NEAR = 0.1;
  * always slews.
  */
 const CONE_SLEW_MAX_SATELLITES = 64;
-/** While riding, ground-station markers and cones closer than this to the camera are hidden (Earth radii). */
-const RIDE_STATION_HIDE_DISTANCE = 200 / EARTH_RADIUS_EQUATOR_KM;
 
 /** Pick radius around the pointer, in CSS pixels (bigger for touch). */
 const PICK_RADIUS_MOUSE_PX = 12;
@@ -260,7 +244,7 @@ function sameRideSubject(a: RideSubject, b: RideSubject): boolean {
   return a.kind === b.kind && (a.kind !== "trajectory" || a.id === (b as { id: string }).id);
 }
 
-export interface SatelliteSceneParams extends IslLayerParams, EarthLayerParams {
+export interface SatelliteSceneParams extends IslLayerParams, EarthLayerParams, GroundStationParams {
   mountRef: React.RefObject<HTMLDivElement | null>;
   timeRef: React.RefObject<HTMLDivElement | null>;
   speedRef: React.MutableRefObject<number>;
@@ -336,7 +320,6 @@ export interface SatelliteSceneParams extends IslLayerParams, EarthLayerParams {
   /** 近接 camera overlays: body X/Y/Z triad and the Sun direction seen from the satellite. Applied live. */
   showBodyAxes?: boolean;
   showBodySunDirection?: boolean;
-  groundStations: GroundStation[];
   satRadius: number;
   /** Fixed-pixel dots, shadow dimming and glint for every satellite renderer. Applied live. */
   pointStyle: SatellitePointStyle;
@@ -345,11 +328,7 @@ export interface SatelliteSceneParams extends IslLayerParams, EarthLayerParams {
   showEcliptic: boolean;
   showGeoOrbit: boolean;
   showSunDirection: boolean;
-  showGroundStationCones: boolean;
   showSatelliteFovCones: boolean;
-  /** Drawn ground-cone length in Earth radii; each cone opens at its station's own minimum elevation. */
-  groundConeLength: number;
-  groundConeColor: string;
   fovConeHalfAngleDeg: number;
   fovConeColor: string;
   fovConeMinHeight: number;
@@ -410,23 +389,12 @@ export default class SatelliteScene {
   private readonly satPosAttr: THREE.BufferAttribute;
   private readonly satColorAttr: THREE.BufferAttribute;
   private readonly groundPosAttr: THREE.BufferAttribute;
-  private readonly stationMeshes: THREE.Mesh[];
-  private readonly stationConeGeometries: THREE.ConeGeometry[];
-  private readonly stationConeMaterials: THREE.MeshBasicMaterial[];
-  private readonly stationConeMeshes: THREE.Mesh[];
-  private readonly groundConeColor: THREE.Color;
-  /** All satellite–station links in one draw call (2 vertices per visible pair). */
-  private readonly linkGeometry: THREE.BufferGeometry;
-  private linkPositions = new Float32Array(0);
-  private linkCount = 0;
-  private readonly linkSegments: THREE.LineSegments;
+  private readonly stations: GroundStationLayer;
   /** Shared by the CPU point cloud and both GPU layers. */
   private readonly pointStyleUniforms: PointStyleUniforms;
   /** CPU point cloud only: selected row, so the style keeps it unshaded and large. */
   private readonly cpuSelectedUniform = { value: -1 };
   private readonly earth: EarthLayer;
-  /** Whether some station marker is hidden because it is near the ride camera. */
-  private rideStationsHidden = false;
   private readonly graticule: THREE.LineSegments;
   private readonly ecliptic: THREE.Line;
   private readonly geoOrbit: THREE.Line;
@@ -467,8 +435,6 @@ export default class SatelliteScene {
   private satMaterial: THREE.PointsMaterial;
   private groundGeometry: THREE.BufferGeometry;
   private groundMaterial: THREE.PointsMaterial;
-  private stationGeo: THREE.SphereGeometry;
-  private stationMat: THREE.MeshBasicMaterial;
   private fovConeGeometry: THREE.ConeGeometry;
   private fovConeMaterial: THREE.MeshBasicMaterial;
   /** One instance per drawn FOV cone (every satellite in CPU mode, the focus subset in mass mode). */
@@ -504,7 +470,6 @@ export default class SatelliteScene {
   private readonly satelliteHiddenColor: THREE.Color;
   private readonly satelliteSelectedColor: THREE.Color;
   private readonly fovConeMinHeight: number;
-  private linkMaterial: THREE.LineBasicMaterial;
 
   private readonly isl: IslLayer;
   private readonly satEciPositions: Vec3[];
@@ -674,7 +639,6 @@ export default class SatelliteScene {
     );
     this.scene.add(this.sunlight);
 
-    this.groundConeColor = new THREE.Color(this.params.groundConeColor);
     this.fovConeColor = new THREE.Color(this.params.fovConeColor);
     this.satelliteVisibleColor = new THREE.Color(this.params.satelliteVisibleColor);
     this.satelliteHiddenColor = new THREE.Color(this.params.satelliteHiddenColor);
@@ -702,11 +666,6 @@ export default class SatelliteScene {
     this.sunDot = new THREE.Mesh(sunDotGeo, sunDotMat);
     this.sunDot.visible = this.params.showSunDirection;
     this.scene.add(this.sunDot);
-
-    this.stationGeo = new THREE.SphereGeometry(0.01, 8, 8);
-    this.stationMat = new THREE.MeshBasicMaterial({
-      color: params.whiteBackground ? 0x2563eb : 0xffffff,
-    });
 
     // Editor satellites only: CPU mode keeps exact SGP4 for each of them;
     // mass mode (editor count alone above the threshold) hands them to the
@@ -796,37 +755,6 @@ export default class SatelliteScene {
     this.applyGroundPointSize();
     const groundPoints = new THREE.Points(this.groundGeometry, this.groundMaterial);
 
-    this.stationConeGeometries = [];
-    this.stationConeMaterials = [];
-    this.stationConeMeshes = [];
-    const heightNorm = Math.max(this.params.groundConeLength, 0.01);
-    this.stationMeshes = this.params.groundStations.map((gs) => {
-      const mesh = new THREE.Mesh(this.stationGeo, this.stationMat);
-      const coneGeo = stationConeGeometry(gs.minElevationDeg, heightNorm);
-      const coneMat = new THREE.MeshBasicMaterial({
-        color: this.groundConeColor.clone(),
-        transparent: true,
-        opacity: 0.2,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      });
-      const coneMesh = new THREE.Mesh(coneGeo, coneMat);
-      coneMesh.scale.set(1, heightNorm, 1);
-      coneMesh.visible = this.params.showGroundStationCones;
-      this.stationConeGeometries.push(coneGeo);
-      this.stationConeMaterials.push(coneMat);
-      this.stationConeMeshes.push(coneMesh);
-      this.scene.add(coneMesh);
-      return mesh;
-    });
-    this.linkMaterial = new THREE.LineBasicMaterial({
-      color: params.whiteBackground ? 0x2563eb : 0xffffff,
-    });
-    this.linkGeometry = new THREE.BufferGeometry();
-    this.linkSegments = new THREE.LineSegments(this.linkGeometry, this.linkMaterial);
-    this.linkSegments.frustumCulled = false;
-    this.ensureLinkCapacity(64);
-
     this.satEciPositions = this.satRecs.map(() => ({ x: 0, y: 0, z: 0 }));
 
     this.isl = new IslLayer(this.scene, params, (index) =>
@@ -910,8 +838,7 @@ export default class SatelliteScene {
       this.scene.add(this.massLayer.groundPoints);
     }
     this.setCatalog(this.params.catalog ?? null);
-    this.stationMeshes.forEach((m) => this.scene.add(m));
-    this.scene.add(this.linkSegments);
+    this.stations = new GroundStationLayer(this.scene, params);
 
     // Initialize KML renderer
     this.kmlRenderer = new KMLRenderer(this.scene);
@@ -1022,12 +949,9 @@ export default class SatelliteScene {
       getPointerNdc(event);
       raycaster.params.Points!.threshold = this.params.satRadius * 2;
       raycaster.setFromCamera(pointer, this.camera);
-      // Raycasting ignores `visible`: skip markers hidden near the ride camera.
-      const stationHits = raycaster.intersectObjects(this.stationMeshes, false).filter((hit) => hit.object.visible);
-      if (stationHits.length > 0) {
-        const hitObj = stationHits[0].object as THREE.Object3D;
-        const idx = this.stationMeshes.findIndex((m) => m === hitObj);
-        this.selectStation(idx);
+      const station = this.stations.pick(raycaster);
+      if (station !== null) {
+        this.selectStation(station);
         return;
       }
       // Screen-space picking: a fixed pixel radius regardless of zoom level,
@@ -1604,15 +1528,11 @@ export default class SatelliteScene {
       }
     }
 
-    // Colors: mutate the cached Color objects in place. fovConeMaterial.color
-    // shares the fovConeColor reference, so it updates with it; the per-station
-    // cone materials were cloned, so update each explicitly.
     this.satelliteVisibleColor.set(next.satelliteVisibleColor);
     this.satelliteHiddenColor.set(next.satelliteHiddenColor);
     this.satelliteSelectedColor.set(next.satelliteSelectedColor);
     this.fovConeColor.set(next.fovConeColor);
-    this.groundConeColor.set(next.groundConeColor);
-    this.stationConeMaterials.forEach((m) => m.color.set(next.groundConeColor));
+    this.stations.updateParams(next);
 
     // FOV cone geometry depends on the half-angle.
     if (next.fovConeHalfAngleDeg !== prev.fovConeHalfAngleDeg) {
@@ -1625,19 +1545,6 @@ export default class SatelliteScene {
       this.fovConeGeometry = geo;
       this.fovCones.geometry = geo;
       this.fovMissCones.geometry = geo;
-    }
-
-    // Ground-station cone geometry depends on the drawn length (the opening
-    // angle is the station's own minimum elevation, fixed for this scene).
-    if (next.groundConeLength !== prev.groundConeLength) {
-      const heightNorm = Math.max(next.groundConeLength, 0.01);
-      this.stationConeMeshes.forEach((mesh, idx) => {
-        const geo = stationConeGeometry(next.groundStations[idx].minElevationDeg, heightNorm);
-        this.stationConeGeometries[idx].dispose();
-        this.stationConeGeometries[idx] = geo;
-        mesh.geometry = geo;
-        mesh.scale.set(1, heightNorm, 1);
-      });
     }
   }
 
@@ -1797,7 +1704,7 @@ export default class SatelliteScene {
         toScene(p.x, p.y, p.z, this.renderOrigin);
       }
     }
-    for (const object of [this.fovCones, this.fovMissCones, this.fovMissBoresights, this.linkSegments, this.isl.lines]) {
+    for (const object of [this.fovCones, this.fovMissCones, this.fovMissBoresights, this.stations.links, this.isl.lines]) {
       object.position.copy(this.renderOrigin);
     }
   }
@@ -2011,21 +1918,7 @@ export default class SatelliteScene {
     this.earth.updateSun(this.sunDot.position);
 
     const gmst = rotAngle;
-    const observerGds = this.params.groundStations.map((gs) => ({
-      longitude: satellite.degreesToRadians(gs.longitudeDeg),
-      latitude: satellite.degreesToRadians(gs.latitudeDeg),
-      height: gs.heightKm,
-    }));
-    const minElevationRads = this.params.groundStations.map((gs) =>
-      THREE.MathUtils.degToRad(gs.minElevationDeg),
-    );
-    const gsEcis = observerGds.map((gd) => {
-      const ecf = satellite.geodeticToEcf(gd);
-      return satellite.ecfToEci(ecf, gmst);
-    });
-    // Reuse class-level temps; safe since updateCameraFollow runs after this loop
-    const tmpQuat = this.tempQuaternionA;
-    const tmpDir = this.tempVectorA;
+    const stations = this.stations.beginFrame(gmst);
     const halfAngleRad = THREE.MathUtils.degToRad(
       THREE.MathUtils.clamp(this.params.fovConeHalfAngleDeg, 0.1, 89.5),
     );
@@ -2034,28 +1927,8 @@ export default class SatelliteScene {
     let hasSelectedSat = false;
     let hasSelectedVelocity = false;
 
-    this.stationMeshes.forEach((m, idx) => {
-      const p = gsEcis[idx];
-      const stationPosition = toScene(p.x, p.y, p.z, m.position);
-
-      const coneMesh = this.stationConeMeshes[idx];
-      if (coneMesh) {
-        if (this.params.showGroundStationCones) {
-          coneMesh.visible = true;
-          coneMesh.position.copy(stationPosition);
-          tmpDir.copy(stationPosition).normalize().negate();
-          if (tmpDir.lengthSq() > 0) {
-            tmpQuat.setFromUnitVectors(UP_AXIS, tmpDir);
-            coneMesh.setRotationFromQuaternion(tmpQuat);
-          }
-        } else {
-          coneMesh.visible = false;
-        }
-      }
-    });
-
     if (this.params.stationInfoRef && this.params.stationInfoRef.current && this.selectedStationIndex !== null) {
-      const m = this.stationMeshes[this.selectedStationIndex];
+      const m = this.stations.markers[this.selectedStationIndex];
       const v = m.position.clone().project(this.camera);
       const x = ((v.x + 1) / 2) * this.renderer.domElement.clientWidth;
       const y = ((-v.y + 1) / 2) * this.renderer.domElement.clientHeight;
@@ -2063,7 +1936,6 @@ export default class SatelliteScene {
       this.params.stationInfoRef.current.style.top = `${y}px`;
     }
 
-    this.linkCount = 0;
     this.fovConeCount = 0;
     this.fovMissCount = 0;
     // One attitude context per frame per attitude group (null: 地球指向 → today's path).
@@ -2095,16 +1967,7 @@ export default class SatelliteScene {
           -groundEci.y / EARTH_RADIUS_EQUATOR_KM,
         );
 
-        const satEcf = satellite.eciToEcf(pv.position, gmst);
-        let anyVisible = false;
-        for (let gi = 0; gi < observerGds.length; gi++) {
-          const look = satellite.ecfToLookAngles(observerGds[gi], satEcf);
-          // Visibility is determined solely by elevation angle to support satellites at any altitude
-          if (look.elevation > minElevationRads[gi]) {
-            anyVisible = true;
-            this.pushLink(this.stationMeshes[gi].position, satPosition);
-          }
-        }
+        const anyVisible = this.stations.linkVisibleStations(satellite.eciToEcf(pv.position, gmst), satPosition);
         if (this.selectedIndex === i) {
           this.cacheSelectedState(satPosition, pv.velocity ?? null);
           hasSelectedSat = true;
@@ -2129,7 +1992,6 @@ export default class SatelliteScene {
 
     if (this.massLayer || this.catalogLayer) {
       const simMs = simDate.getTime();
-      const stations = this.massStations(gmst, gsEcis);
       this.renderer.getDrawingBufferSize(this.drawingBufferSize);
       const pointScale = this.drawingBufferSize.y / 2;
       if (this.massLayer) this.updateMassLayer(simMs, stations, pointScale, sinHalfAngle, cosHalfAngle);
@@ -2153,8 +2015,7 @@ export default class SatelliteScene {
       }
     }
 
-    this.linkGeometry.setDrawRange(0, this.linkCount * 2);
-    (this.linkGeometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
+    this.stations.finishLinks();
     this.fovCones.count = this.fovConeCount;
     this.fovCones.instanceMatrix.needsUpdate = true;
     this.fovMissCones.count = this.fovMissCount;
@@ -2187,7 +2048,7 @@ export default class SatelliteScene {
     this.applyGroundClearance(riding);
     if (riding) this.finishRideFrame();
     else this.updateFreeCameraRange();
-    this.updateRideStationMarkers(riding);
+    if (riding) this.stations.hideNear(this.tempVectorA.copy(this.camera.position).applyMatrix4(this.cameraHolder.matrixWorld));
     this.updateSatelliteVehicle(simDate, riding);
     this.updateCloseUpOrbit(simDate, riding);
     if (this.focusedTrajectoryTrack !== this.trajectoryFollowId) {
@@ -2516,35 +2377,6 @@ export default class SatelliteScene {
     if (this.cameraMode === "free") this.controls.zoomSpeed = freeCameraZoomSpeed(this.cameraHeight, radius);
   }
 
-  /**
-   * While riding, hide ground-station markers (64 km spheres) and their
-   * cones within {@link RIDE_STATION_HIDE_DISTANCE} of the camera, so a
-   * station at the launch site does not swallow the view. Station meshes
-   * are scene children (world space); the camera is holder-local.
-   */
-  private updateRideStationMarkers(riding: boolean) {
-    if (!riding) {
-      if (!this.rideStationsHidden) return;
-      this.rideStationsHidden = false;
-      for (const mesh of this.stationMeshes) mesh.visible = true;
-      // The per-frame station loop restores the cones' own visibility.
-      return;
-    }
-    const cameraWorld = this.tempVectorA.copy(this.camera.position).applyMatrix4(this.cameraHolder.matrixWorld);
-    const limitSq = RIDE_STATION_HIDE_DISTANCE * RIDE_STATION_HIDE_DISTANCE;
-    let anyHidden = false;
-    this.stationMeshes.forEach((mesh, idx) => {
-      const near = mesh.position.distanceToSquared(cameraWorld) < limitSq;
-      mesh.visible = !near;
-      if (near) {
-        anyHidden = true;
-        const cone = this.stationConeMeshes[idx];
-        if (cone) cone.visible = false;
-      }
-    });
-    this.rideStationsHidden = anyHidden;
-  }
-
   private setCameraNear(near: number) {
     if (Math.abs(this.camera.near - near) <= near * 0.02) return;
     this.camera.near = near;
@@ -2814,28 +2646,6 @@ export default class SatelliteScene {
     this.massLayer?.setSelectedPointHidden(hidden);
   }
 
-  private ensureLinkCapacity(links: number) {
-    if (links * 6 <= this.linkPositions.length) return;
-    const next = new Float32Array(Math.max(links, (this.linkPositions.length / 6) * 2) * 6);
-    next.set(this.linkPositions);
-    this.linkPositions = next;
-    // Free the old GPU buffer before swapping in the larger attribute.
-    this.linkGeometry.dispose();
-    const attr = new THREE.BufferAttribute(next, 3);
-    attr.setUsage(THREE.DynamicDrawUsage);
-    this.linkGeometry.setAttribute("position", attr);
-  }
-
-  private pushLink(from: THREE.Vector3, to: THREE.Vector3) {
-    this.ensureLinkCapacity(this.linkCount + 1);
-    const o = this.linkCount * 6;
-    const a = this.linkPositions;
-    const c = this.renderOrigin;
-    a[o] = from.x - c.x; a[o + 1] = from.y - c.y; a[o + 2] = from.z - c.z;
-    a[o + 3] = to.x - c.x; a[o + 4] = to.y - c.y; a[o + 5] = to.z - c.z;
-    this.linkCount++;
-  }
-
   private cacheSelectedState(satPosition: THREE.Vector3, velocityEci: Vec3 | null) {
     this.cachedSelectedPosition.copy(satPosition);
     this.hasCachedSelection = true;
@@ -2976,24 +2786,6 @@ export default class SatelliteScene {
 
   private readonly drawingBufferSize = new THREE.Vector2();
 
-  /** Ground stations in the form the GPU layers' visibility test uses. */
-  private massStations(gmst: number, gsEcis: Vec3[]): MassStation[] {
-    const cosG = Math.cos(gmst);
-    const sinG = Math.sin(gmst);
-    return this.params.groundStations.map((gs, gi) => {
-      const lat = THREE.MathUtils.degToRad(gs.latitudeDeg);
-      const lon = THREE.MathUtils.degToRad(gs.longitudeDeg);
-      const ux = Math.cos(lat) * Math.cos(lon);
-      const uy = Math.cos(lat) * Math.sin(lon);
-      return {
-        eci: gsEcis[gi],
-        // Geodetic up rotated from Earth-fixed to inertial, like ecfToEci.
-        up: { x: ux * cosG - uy * sinG, y: ux * sinG + uy * cosG, z: Math.sin(lat) },
-        sinMinElevation: Math.sin(THREE.MathUtils.degToRad(gs.minElevationDeg)),
-      };
-    });
-  }
-
   /**
    * Mass mode per-frame work for the editor satellites: GPU uniforms, plus
    * CPU propagation of only the capped focus subset (links, FOV cones). The
@@ -3019,7 +2811,7 @@ export default class SatelliteScene {
       const st = layer.stateAt(i, simMs);
       if (!stationSeesPoint(stations[s], st.position.x, st.position.y, st.position.z)) continue;
       toScene(st.position.x, st.position.y, st.position.z, satPosition);
-      this.pushLink(this.stationMeshes[s].position, satPosition);
+      this.stations.addLink(s, satPosition);
       if (conesOn && i !== lastSat) this.pushFovCone(i, st.position, st.velocity, satPosition, sinHalfAngle, cosHalfAngle);
       lastSat = i;
     }
@@ -3192,6 +2984,7 @@ export default class SatelliteScene {
     }
 
     this.isl.dispose();
+    this.stations.dispose();
 
     this.disposeFns.forEach((fn) => fn());
     
@@ -3203,10 +2996,7 @@ export default class SatelliteScene {
     // Dispose all geometries
     this.satGeometry.dispose();
     this.groundGeometry.dispose();
-    this.stationGeo.dispose();
-    this.stationConeGeometries.forEach((g) => g.dispose());
     this.fovConeGeometry.dispose();
-    this.linkGeometry.dispose();
     this.fovCones.dispose();
     this.fovMissCones.dispose();
     this.fovMissBoresightGeometry.dispose();
@@ -3219,12 +3009,9 @@ export default class SatelliteScene {
     if (this.satMaterial.map) this.satMaterial.map.dispose();
     this.groundMaterial.dispose();
     if (this.groundMaterial.map) this.groundMaterial.map.dispose();
-    this.stationMat.dispose();
-    this.stationConeMaterials.forEach((m) => m.dispose());
     this.fovConeMaterial.dispose();
     this.fovMissMaterial.dispose();
     this.fovMissBoresightMaterial.dispose();
-    this.linkMaterial.dispose();
     this.earth.dispose();
 
     // Dispose graticule, ecliptic, geo orbit, and sun dot
