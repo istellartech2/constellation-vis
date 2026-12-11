@@ -22,7 +22,6 @@ import {
   createGraticule,
   createEclipticLine,
   createGeoOrbitLine,
-  EARTH_FLATTENING,
 } from "./astronomy";
 import { KMLRenderer } from "./kmlRenderer";
 import {
@@ -69,30 +68,10 @@ import {
 } from "./attitude/types";
 import { attitudeSettingsKey, resolveSatelliteAttitude } from "./attitude/resolve";
 import { bodyToWorldQuaternion } from "./trajectory/models";
-import {
-  DARK_MONOCHROME_EARTH_MODE,
-  EARTH_ASSETS,
-  PAPER_ATLAS_EARTH_MODE,
-  earthTextureBudget,
-  isLayeredEarthMode,
-  resolveLayeredEarthAssets,
-  resolveProgressiveTexture,
-  type EarthTextureMode,
-  type ProgressiveTexture,
-} from "./earthTextures";
-import {
-  hasLostEarthContext,
-  hideBootSplash,
-  isMemoryConstrainedDevice,
-  loadEarthImage,
-  nextFrame,
-  noteEarthContextLost,
-  prefersReducedData,
-  setBootSplashStatus,
-  whenIdle,
-} from "./earthTextureLoader";
+import { EarthLayer, type EarthLayerParams } from "./earthLayer";
+import { isLayeredEarthMode } from "./earthTextures";
 import { isFiniteCameraSnapshot, type CameraSnapshot, type ViewFrame } from "./viewState";
-import { LaunchSiteImageryLayer, type LaunchSiteImageryCredit } from "./launchSiteImagery";
+
 import type { Vec3 } from "./isl/geometry";
 import { IslLayer, type IslLayerParams } from "./islLayer";
 import { GroundTrack } from "./groundTrack";
@@ -185,23 +164,7 @@ const TRAJECTORY_FOLLOW_MIN_HORIZONTAL_SPEED_SQ = (5 * SCENE_UNITS_PER_M) ** 2;
 const TRAJECTORY_FOLLOW_ZOOM_SPEED = 3;
 /** Main-camera near plane outside the trajectory follow (Earth radii). */
 const DEFAULT_CAMERA_NEAR = 0.1;
-/** Cloud shell radius (createEarthClouds); hidden while the follow camera is below it. */
-const CLOUD_SHELL_SCALE = 1.008;
-/** Thin shells drawn on the globe (borders 1.0005, night lights 1.001); depth-biased while following. */
-const SURFACE_SHELL_MAX_SCALE = 1.002;
-/**
- * Globe sphere segments (width × height) while riding close to the ground.
- * The standard 128 × 128 sphere's facets sag up to ~1.9 km below the true
- * surface (chord sag R(1 − cos(π/128)) along a parallel), so a vehicle on
- * the pad appears to hover. 512 × 256 (equal angular spacing in both
- * directions) cuts that to ~0.12 km; 384 × 192 (~0.21 km) on memory-
- * constrained devices.
- */
-const EARTH_DETAIL_SEGMENTS: readonly [number, number] = [512, 256];
-const EARTH_DETAIL_SEGMENTS_CONSTRAINED: readonly [number, number] = [384, 192];
-/** Swap to the detailed globe below this camera altitude while riding (Earth radii), back above the second (hysteresis). */
-const EARTH_DETAIL_ENTER_ALTITUDE = 300 / EARTH_RADIUS_EQUATOR_KM;
-const EARTH_DETAIL_EXIT_ALTITUDE = 350 / EARTH_RADIUS_EQUATOR_KM;
+
 /**
  * FOV cones follow the slew limit (最大レート) only up to this many editor
  * satellites: each slewing cone scans its own past states (~20–30
@@ -268,36 +231,6 @@ export function pickSatelliteHitIndex(
   return hitIndexes[(selectedHitPos + 1) % hitIndexes.length] ?? null;
 }
 
-type EarthAnimationBinding = {
-  sunDirectionUniform?: THREE.Vector3;
-};
-
-type Rgba = readonly [number, number, number, number];
-
-/** Placeholder colors shown until each earth image has loaded. */
-const NO_DATA: Rgba = [0, 0, 0, 0];
-const ALL_WATER: Rgba = [255, 255, 255, 255];
-/** Share of the day map kept visible on the night side (before the per-map `night` factor). */
-const NIGHT_LIFT = 0.12;
-const DEEP_OCEAN: Rgba = [10, 26, 56, 255];
-
-/**
- * Returns a placeholder texture at once and calls `apply` with each loaded
- * image (the small one, then the large one if there is an upgrade).
- */
-type ProgressiveTextureLoader = (
-  source: ProgressiveTexture,
-  apply: (texture: THREE.Texture) => void,
-  colorSpace?: THREE.ColorSpace,
-  fallback?: Rgba,
-) => THREE.Texture;
-
-type TextureLoaderFn = (
-  path: string,
-  apply: (texture: THREE.Texture) => void,
-  colorSpace?: THREE.ColorSpace,
-  fallback?: Rgba,
-) => THREE.Texture;
 
 /**
  * Satellite camera modes of the info card (全体／地球中心／後方追跡／近接).
@@ -327,7 +260,7 @@ function sameRideSubject(a: RideSubject, b: RideSubject): boolean {
   return a.kind === b.kind && (a.kind !== "trajectory" || a.id === (b as { id: string }).id);
 }
 
-export interface SatelliteSceneParams extends IslLayerParams {
+export interface SatelliteSceneParams extends IslLayerParams, EarthLayerParams {
   mountRef: React.RefObject<HTMLDivElement | null>;
   timeRef: React.RefObject<HTMLDivElement | null>;
   speedRef: React.MutableRefObject<number>;
@@ -407,10 +340,7 @@ export interface SatelliteSceneParams extends IslLayerParams {
   satRadius: number;
   /** Fixed-pixel dots, shadow dimming and glint for every satellite renderer. Applied live. */
   pointStyle: SatellitePointStyle;
-  earthTexture: EarthTextureMode;
-  showCountryBorders: boolean;
-  /** Decorative procedural clouds; only image-based globes draw them. */
-  showClouds: boolean;
+
   showGraticule: boolean;
   showEcliptic: boolean;
   showGeoOrbit: boolean;
@@ -433,10 +363,7 @@ export interface SatelliteSceneParams extends IslLayerParams {
   cameraMode: SatelliteCameraMode;
   /** Free-camera frame: ECI (still), ECEF (turns with the Earth) or GSE (turns with the Sun). */
   viewFrame: ViewFrame;
-  /** Show bright earth (uniform lighting) */
-  brightEarth: boolean;
-  /** Use a white background instead of the default dark space background */
-  whiteBackground?: boolean;
+
   onSelect?: (idx: number | null) => void;
   onSelectStation?: (idx: number | null) => void;
   onSimTimeChange?: (date: Date) => void;
@@ -444,12 +371,6 @@ export interface SatelliteSceneParams extends IslLayerParams {
   /** Fired with the latest framing when the user finishes a camera manipulation or the mode changes. */
   onCameraChange?: (snapshot: CameraSnapshot) => void;
 
-  /**
-   * Fired with the imagery credit when a launch-site imagery patch is first
-   * drawn, and with null when none is drawn any more (also on dispose).
-   * Read from the params the scene was built with; should be stable.
-   */
-  onLaunchSiteImageryCredit?: (credit: LaunchSiteImageryCredit | null) => void;
 }
 
 /**
@@ -503,16 +424,7 @@ export default class SatelliteScene {
   private readonly pointStyleUniforms: PointStyleUniforms;
   /** CPU point cloud only: selected row, so the style keeps it unshaded and large. */
   private readonly cpuSelectedUniform = { value: -1 };
-  private readonly earthGroup: THREE.Group;
-  private readonly earthResourceDisposers: (() => void)[];
-  private readonly earthAnimationBindings: EarthAnimationBinding[];
-  private readonly setCountryBordersVisible: (visible: boolean) => void;
-  private readonly setCloudsVisible: (visible: boolean) => void;
-  /** Swap the globe to the high-segment sphere (close rides) or back. */
-  private readonly setEarthDetailed: (on: boolean) => void;
-  private earthDetailed = false;
-  /** High-resolution patches around launch sites (image-based globes only), loaded when the camera comes down close. */
-  private readonly launchSiteImagery: LaunchSiteImageryLayer | null;
+  private readonly earth: EarthLayer;
   /** Whether some station marker is hidden because it is near the ride camera. */
   private rideStationsHidden = false;
   private readonly graticule: THREE.LineSegments;
@@ -637,7 +549,7 @@ export default class SatelliteScene {
   private readonly rideVel = new THREE.Vector3();
   private readonly rideUp = new THREE.Vector3(0, 1, 0);
   private readonly ridePrevUp = new THREE.Vector3(0, 1, 0);
-  private rideShellsBiased = false;
+
   /** 近接: this frame's state of the selected satellite (ECI km, km/s; world scene units). */
   private rideSatValid = false;
   private readonly rideSatEciPos = { x: 0, y: 0, z: 0 };
@@ -678,8 +590,7 @@ export default class SatelliteScene {
   private rideLastRealMs: number | null = null;
   private readonly rideIncludePos = new THREE.Vector3();
   private readonly rideIncludeVel = new THREE.Vector3();
-  /** The globe's first textures are on the GPU (boot splash gone). */
-  private earthReady = false;
+
   /** Scenario objects taken out of this frame's render (presentation), restored right after. */
   private readonly presentationHidden: THREE.Object3D[] = [];
   private presentationKeep: Set<THREE.Object3D> | null = null;
@@ -771,18 +682,8 @@ export default class SatelliteScene {
     const minHeight = Math.max(this.params.fovConeMinHeight, 0.001);
     this.fovConeMinHeight = minHeight;
 
-    const earth = this.createEarth();
-    this.earthGroup = earth.group;
-    this.earthResourceDisposers = earth.disposeFns;
-    this.earthAnimationBindings = earth.animatedMaterials;
-    this.setCountryBordersVisible = earth.setCountryBordersVisible;
-    this.setCountryBordersVisible(params.showCountryBorders);
-    this.setCloudsVisible = earth.setCloudsVisible;
-    this.setCloudsVisible(params.showClouds);
-    this.setEarthDetailed = earth.setDetailed;
-    this.earthGroup.scale.set(1, EARTH_FLATTENING, 1);
-    this.scene.add(this.earthGroup);
-    this.launchSiteImagery = this.createLaunchSiteImagery();
+    this.earth = new EarthLayer(this.renderer, params);
+    this.scene.add(this.earth.group);
 
     this.graticule = createGraticule(10, 0.001, !!params.whiteBackground);
     this.graticule.visible = this.params.showGraticule;
@@ -1300,7 +1201,7 @@ export default class SatelliteScene {
 
   /** Whether the globe's first textures are on the GPU (the boot splash is gone). */
   isEarthReady(): boolean {
-    return this.earthReady;
+    return this.earth.ready;
   }
 
   /**
@@ -1676,8 +1577,7 @@ export default class SatelliteScene {
 
     // Visibility of objects the animate loop does not touch.
     this.graticule.visible = next.showGraticule;
-    this.setCountryBordersVisible(next.showCountryBorders);
-    this.setCloudsVisible(next.showClouds);
+    this.earth.updateParams(next);
     this.ecliptic.visible = next.showEcliptic;
     this.geoOrbit.visible = next.showGeoOrbit;
     this.sunDot.visible = next.showSunDirection;
@@ -2089,7 +1989,7 @@ export default class SatelliteScene {
     }
 
     const rotAngle = satellite.gstime(simDate);
-    this.earthGroup.rotation.y = rotAngle;
+    this.earth.group.rotation.y = rotAngle;
     this.graticule.rotation.y = rotAngle;
     this.kmlRenderer.updateRotation(rotAngle);
     this.trajectoryRenderer.update(simDate, rotAngle);
@@ -2108,9 +2008,7 @@ export default class SatelliteScene {
     this.pointStyleUniforms.uSunDir.value.set(sx, sz, -sy).normalize();
     this.pointStyleUniforms.uTime.value = nowReal / 1000;
     this.pointStyleUniforms.uPixelRatio.value = this.renderer.getPixelRatio();
-    for (const entry of this.earthAnimationBindings) {
-      entry.sunDirectionUniform?.set(sx, sz, -sy);
-    }
+    this.earth.updateSun(this.sunDot.position);
 
     const gmst = rotAngle;
     const observerGds = this.params.groundStations.map((gs) => ({
@@ -2296,7 +2194,7 @@ export default class SatelliteScene {
       this.focusedTrajectoryTrack = this.trajectoryFollowId;
       this.trajectoryRenderer.setFocusedTrack(this.trajectoryFollowId);
     }
-    this.updateLaunchSiteImagery(rotAngle, nowReal);
+    this.earth.updateImagery(this.camera, nowReal);
     const hidden = this.hidePresentationScenario();
     this.renderer.render(this.scene, this.camera);
     if (hidden) this.restorePresentationScenario();
@@ -2317,7 +2215,7 @@ export default class SatelliteScene {
       this.cameraHolder,
       this.ambientLight,
       this.sunlight,
-      this.earthGroup,
+      this.earth.group,
       this.graticule,
       this.ecliptic,
       this.geoOrbit,
@@ -2569,27 +2467,9 @@ export default class SatelliteScene {
       DEFAULT_CAMERA_NEAR,
     );
     this.setCameraNear(near);
-    this.setSurfaceShellDepthBias(true);
-    this.updateCloseRangeGlobe();
+    this.earth.updateRange(this.camera.position.length(), true);
   }
 
-  /**
-   * Clouds and globe detail for a camera close to the ground (rides and the
-   * free camera): below the cloud shell its double-sided sphere would roof
-   * the sky; low over the ground the 128-segment facets (~2 km sag) show, so
-   * the detailed globe is used there (hysteresis, so it is not rebuilt on
-   * every wobble).
-   */
-  private updateCloseRangeGlobe() {
-    const radius = this.camera.position.length();
-    this.setCloudsVisible(this.params.showClouds && radius > CLOUD_SHELL_SCALE + 0.0005);
-    const cameraAltitude = radius - 1;
-    const detailed = this.earthDetailed
-      ? cameraAltitude < EARTH_DETAIL_EXIT_ALTITUDE
-      : cameraAltitude < EARTH_DETAIL_ENTER_ALTITUDE;
-    if (detailed || this.earthDetailed) this.setEarthDetailed(detailed);
-    this.earthDetailed = detailed;
-  }
 
   /** Camera height above the drawn globe after this frame's clearance step (scene units). */
   private cameraHeight = Number.POSITIVE_INFINITY;
@@ -2632,9 +2512,8 @@ export default class SatelliteScene {
     const radius = this.camera.position.length();
     const near = freeCameraNear(this.cameraHeight, radius);
     this.setCameraNear(near);
-    this.setSurfaceShellDepthBias(near < DEFAULT_CAMERA_NEAR * 0.5);
+    this.earth.updateRange(radius, near < DEFAULT_CAMERA_NEAR * 0.5);
     if (this.cameraMode === "free") this.controls.zoomSpeed = freeCameraZoomSpeed(this.cameraHeight, radius);
-    this.updateCloseRangeGlobe();
   }
 
   /**
@@ -2672,28 +2551,6 @@ export default class SatelliteScene {
     this.camera.updateProjectionMatrix();
   }
 
-  /**
-   * Pull the thin overlays drawn on the globe (country borders, night
-   * lights) a few depth steps toward the camera, so they keep winning the
-   * depth test against the surface under the tiny near plane of the ride-along
-   * camera. Unchanged outside it.
-   */
-  private setSurfaceShellDepthBias(on: boolean) {
-    if (!on && !this.rideShellsBiased) return;
-    this.rideShellsBiased = on;
-    for (const child of this.earthGroup.children) {
-      const mesh = child as THREE.Mesh;
-      if (!mesh.isMesh) continue;
-      const scale = mesh.scale.x;
-      if (scale <= 1 || scale > SURFACE_SHELL_MAX_SCALE) continue;
-      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      for (const material of materials) {
-        material.polygonOffset = on;
-        material.polygonOffsetFactor = on ? -1 : 0;
-        material.polygonOffsetUnits = on ? -4 : 0;
-      }
-    }
-  }
 
   /**
    * Orient the camera holder for this frame: Earth-fixed while following a
@@ -2796,12 +2653,7 @@ export default class SatelliteScene {
     this.controls.zoomSpeed = 1;
     this.controls.maxPolarAngle = Math.PI;
     this.setCameraNear(DEFAULT_CAMERA_NEAR);
-    this.setCloudsVisible(this.params.showClouds);
-    this.setSurfaceShellDepthBias(false);
-    if (this.earthDetailed) {
-      this.earthDetailed = false;
-      this.setEarthDetailed(false);
-    }
+    this.earth.resetRange();
     this.closeUpDotGraceFrames = 0;
     this.setSelectedDotHidden(false);
     this.trajectoryRenderer.setSatelliteVehicle(null);
@@ -3373,12 +3225,8 @@ export default class SatelliteScene {
     this.fovMissMaterial.dispose();
     this.fovMissBoresightMaterial.dispose();
     this.linkMaterial.dispose();
+    this.earth.dispose();
 
-    
-    // Dispose earth mesh
-    this.earthResourceDisposers.forEach((dispose) => dispose());
-    this.launchSiteImagery?.dispose();
-    
     // Dispose graticule, ecliptic, geo orbit, and sun dot
     this.graticule.geometry.dispose();
     this.ecliptic.geometry.dispose();
@@ -3408,722 +3256,5 @@ export default class SatelliteScene {
     if (this.params.mountRef.current && this.params.mountRef.current.contains(this.renderer.domElement)) {
       this.params.mountRef.current.removeChild(this.renderer.domElement);
     }
-  }
-
-  /**
-   * Launch-site imagery: photo patches only make sense on the image-based
-   * globes (not the monochrome maps), and are skipped entirely when the
-   * browser asks to save data. Memory-constrained devices load them at half
-   * resolution.
-   */
-  private createLaunchSiteImagery(): LaunchSiteImageryLayer | null {
-    const mode = this.params.earthTexture;
-    if (!isLayeredEarthMode(mode) || prefersReducedData()) return null;
-    const lighting = resolveLayeredEarthAssets(mode, 4096).lighting;
-    const layer = new LaunchSiteImageryLayer({
-      brightEarth: !!this.params.brightEarth,
-      nightLift: NIGHT_LIFT * lighting.night,
-      anisotropy: Math.min(this.renderer.capabilities.getMaxAnisotropy(), 8),
-      halfResolution: isMemoryConstrainedDevice() || hasLostEarthContext(),
-      initTexture: (texture) => this.renderer.initTexture(texture),
-      onCreditChange: (credit) => this.params.onLaunchSiteImageryCredit?.(credit),
-    });
-    // A sub-group: setDetailed / setSurfaceShellDepthBias only walk the
-    // globe group's direct meshes, and must leave the patches alone.
-    this.earthGroup.add(layer.group);
-    this.earthAnimationBindings.push({ sunDirectionUniform: layer.sunDirection });
-    // Decoded pixels are released after upload, so after a context loss the
-    // patches are dropped and load again while the camera is still close.
-    const canvas = this.renderer.domElement;
-    const handleContextLost = () => layer.releaseAll();
-    canvas.addEventListener("webglcontextlost", handleContextLost);
-    this.disposeFns.push(() => canvas.removeEventListener("webglcontextlost", handleContextLost));
-    return layer;
-  }
-
-  /** Feed the camera position, in the Earth group's (Earth-fixed, unflattened) frame, to the launch-site imagery. */
-  private updateLaunchSiteImagery(rotAngle: number, nowReal: number) {
-    const layer = this.launchSiteImagery;
-    if (!layer) return;
-    const local = this.camera.getWorldPosition(this.tempVectorA);
-    local.applyAxisAngle(UP_AXIS, -rotAngle);
-    local.y /= EARTH_FLATTENING;
-    layer.update(local, nowReal);
-  }
-
-  /** Largest earth texture side to load on this GPU and device. */
-  private earthTextureSize() {
-    return earthTextureBudget(
-      this.renderer.capabilities.maxTextureSize,
-      isMemoryConstrainedDevice() || hasLostEarthContext(),
-    );
-  }
-
-  private createEarth() {
-    const group = new THREE.Group();
-    const geometry = new THREE.SphereGeometry(1, 128, 128);
-    const disposeFns: (() => void)[] = [];
-    const animatedMaterials: EarthAnimationBinding[] = [];
-    const anisotropy = Math.min(this.renderer.capabilities.getMaxAnisotropy(), 8);
-    const abortController = new AbortController();
-    const initialLoads: Promise<void>[] = [];
-    const upgrades: (() => Promise<void>)[] = [];
-    const restores: (() => void)[] = [];
-
-    let disposed = false;
-    disposeFns.push(() => {
-      disposed = true;
-      abortController.abort();
-    });
-
-    // A 1×1 stand-in keeps the globe from drawing black while images
-    // download, and keeps each material slot non-null so swapping in the
-    // real image does not recompile shaders.
-    const placeholder = (rgba: Rgba, colorSpace: THREE.ColorSpace) => {
-      const texture = new THREE.DataTexture(new Uint8Array(rgba), 1, 1);
-      texture.colorSpace = colorSpace;
-      texture.needsUpdate = true;
-      disposeFns.push(() => texture.dispose());
-      return texture;
-    };
-
-    // Decode off the main thread, then upload to the GPU right away instead
-    // of during the next draw, and drop the CPU copy.
-    const fetchTexture = async (path: string, colorSpace: THREE.ColorSpace) => {
-      const decoded = await loadEarthImage(path, abortController.signal);
-      if (disposed) {
-        decoded.release();
-        return null;
-      }
-      const texture = new THREE.Texture(decoded.image);
-      texture.flipY = decoded.flipY;
-      texture.colorSpace = colorSpace;
-      texture.anisotropy = anisotropy;
-      texture.needsUpdate = true;
-      this.renderer.initTexture(texture);
-      decoded.release();
-      disposeFns.push(() => texture.dispose());
-      // A failed upload (out of GPU memory, or the context was lost) leaves
-      // a texture that samples black; keep the previous image instead.
-      const gl = this.renderer.getContext();
-      if (gl.isContextLost() || gl.getError() === gl.OUT_OF_MEMORY) {
-        texture.dispose();
-        throw new Error("GPU upload failed");
-      }
-      return texture;
-    };
-
-    // Show a flat color first, then the small image, then (once the globe
-    // is on screen and the page is idle) the large one. `apply` must point
-    // every material slot at the new texture.
-    const loadProgressiveTexture: ProgressiveTextureLoader = (
-      source,
-      apply,
-      colorSpace = THREE.NoColorSpace,
-      fallback = NO_DATA,
-    ) => {
-      const stand = placeholder(fallback, colorSpace);
-      let current: THREE.Texture = stand;
-      const replace = (texture: THREE.Texture | null) => {
-        if (!texture) return;
-        apply(texture);
-        current.dispose();
-        current = texture;
-      };
-      const load = (path: string, isUpgrade = false) =>
-        fetchTexture(path, colorSpace).then((texture) => {
-          // An 8k image still decoding when the context was lost is dropped.
-          if (isUpgrade && hasLostEarthContext()) texture?.dispose();
-          else replace(texture);
-        }, (error: unknown) => {
-          if (!disposed) console.warn(`Earth texture failed to load: ${path}`, error);
-        });
-      initialLoads.push(load(source.initial));
-      const { upgrade } = source;
-      if (upgrade) upgrades.push(() => load(upgrade, true));
-      // The decoded pixels were released after upload, so a restored context
-      // has nothing to re-upload: show the flat color and fetch the small
-      // image again (never the 8k one, which may be what lost the context).
-      restores.push(() => {
-        if (!(current instanceof THREE.DataTexture)) replace(placeholder(fallback, colorSpace));
-        void load(source.initial);
-      });
-      return stand;
-    };
-
-    const loadTexture: TextureLoaderFn = (path, apply, colorSpace, fallback) =>
-      loadProgressiveTexture({ initial: path }, apply, colorSpace, fallback);
-
-    const darkMonochrome = this.params.earthTexture === DARK_MONOCHROME_EARTH_MODE;
-    const paperAtlas = this.params.earthTexture === PAPER_ATLAS_EARTH_MODE;
-    const layeredEarthMode = isLayeredEarthMode(this.params.earthTexture)
-      ? this.params.earthTexture
-      : null;
-    const layeredAssets = layeredEarthMode
-      ? resolveLayeredEarthAssets(layeredEarthMode, this.earthTextureSize())
-      : null;
-
-    const surfaceMesh = layeredAssets
-      ? this.createLayeredEarthSurface(geometry, group, layeredAssets, loadProgressiveTexture)
-      : this.createMonochromeSurface(geometry, group, loadTexture, loadProgressiveTexture, paperAtlas);
-
-    // Optional overlays are built on first use, so their images are only
-    // downloaded when someone turns them on.
-    const lazyOverlay = (create: () => THREE.Mesh) => {
-      let mesh: THREE.Mesh | null = null;
-      return (visible: boolean) => {
-        if (!visible && !mesh) return;
-        if (!mesh) {
-          const created = create();
-          disposeFns.push(() => {
-            created.geometry.dispose();
-            (created.material as THREE.Material).dispose();
-          });
-          mesh = created;
-        }
-        mesh.visible = visible;
-      };
-    };
-
-    let setCountryBordersVisible: (visible: boolean) => void;
-    let setCloudsVisible: (visible: boolean) => void = () => {};
-    if (layeredAssets) {
-      setCountryBordersVisible = lazyOverlay(() => this.createCountryBorders(geometry, group, loadTexture));
-      setCloudsVisible = lazyOverlay(() => this.createEarthClouds(geometry, group, layeredAssets, loadTexture));
-    } else {
-      const showBorders = (surfaceMesh.material as THREE.ShaderMaterial).uniforms.showBorders;
-      setCountryBordersVisible = (visible) => {
-        showBorders.value = visible;
-      };
-    }
-
-    if (layeredAssets || darkMonochrome || paperAtlas) {
-      animatedMaterials.push(surfaceMesh.userData.shaderEntry);
-    }
-
-    if (layeredAssets) {
-      const nightLights = this.createNightLights(geometry, group, layeredAssets, loadProgressiveTexture);
-      disposeFns.push(() => {
-        nightLights.geometry.dispose();
-        (nightLights.material as THREE.Material).dispose();
-      });
-      animatedMaterials.push(nightLights.userData.shaderEntry);
-    }
-
-    if (layeredAssets || darkMonochrome) {
-      const atmosphere = this.createAtmosphere(geometry, group, darkMonochrome);
-      const atmosphereOuter = atmosphere.userData.companion as THREE.Mesh | undefined;
-      disposeFns.push(() => {
-        atmosphere.geometry.dispose();
-        (atmosphere.material as THREE.Material).dispose();
-        if (atmosphereOuter) {
-          atmosphereOuter.geometry.dispose();
-          (atmosphereOuter.material as THREE.Material).dispose();
-        }
-      });
-      animatedMaterials.push(atmosphere.userData.shaderEntry);
-      if (atmosphereOuter) {
-        animatedMaterials.push(atmosphereOuter.userData.shaderEntry);
-      }
-    }
-
-    // iOS Safari drops WebGL contexts under memory pressure or in the
-    // background; three restores the scene but cannot restore our images.
-    const canvas = this.renderer.domElement;
-    const handleContextLost = () => noteEarthContextLost();
-    const handleContextRestored = () => {
-      if (!disposed) for (const restore of restores) restore();
-    };
-    canvas.addEventListener("webglcontextlost", handleContextLost);
-    canvas.addEventListener("webglcontextrestored", handleContextRestored);
-    disposeFns.push(() => {
-      canvas.removeEventListener("webglcontextlost", handleContextLost);
-      canvas.removeEventListener("webglcontextrestored", handleContextRestored);
-    });
-
-    disposeFns.unshift(() => {
-      surfaceMesh.geometry.dispose();
-      (surfaceMesh.material as THREE.Material).dispose();
-    });
-
-    // Close rides: one shared high-segment sphere replaces every layer's
-    // 128-segment geometry (they differ only by mesh.scale), see
-    // EARTH_DETAIL_SEGMENTS. Lazily built, disposed when the ride climbs
-    // out or ends; the originals are kept in userData and put back.
-    let detailedGeometry: THREE.SphereGeometry | null = null;
-    const setDetailed = (on: boolean) => {
-      if (on) {
-        if (!detailedGeometry) {
-          const [w, h] = isMemoryConstrainedDevice() ? EARTH_DETAIL_SEGMENTS_CONSTRAINED : EARTH_DETAIL_SEGMENTS;
-          detailedGeometry = new THREE.SphereGeometry(1, w, h);
-        }
-        // Re-run every ride frame: overlays created lazily mid-ride
-        // (borders, clouds) start on the 128-segment clone.
-        for (const child of group.children) {
-          const mesh = child as THREE.Mesh;
-          if (!mesh.isMesh || mesh.geometry === detailedGeometry || !(mesh.geometry instanceof THREE.SphereGeometry)) continue;
-          mesh.userData.standardGeometry = mesh.geometry;
-          mesh.geometry = detailedGeometry;
-        }
-        return;
-      }
-      if (!detailedGeometry) return;
-      for (const child of group.children) {
-        const mesh = child as THREE.Mesh;
-        const standard = mesh.userData.standardGeometry as THREE.BufferGeometry | undefined;
-        if (!mesh.isMesh || !standard) continue;
-        mesh.geometry = standard;
-        delete mesh.userData.standardGeometry;
-      }
-      detailedGeometry.dispose();
-      detailedGeometry = null;
-    };
-    // First: the other disposers free `mesh.geometry`, which must be the originals.
-    disposeFns.unshift(() => setDetailed(false));
-
-    // Startup: report progress, reveal the globe once the small images are
-    // on the GPU, then fetch the 8k images one at a time so they neither
-    // compete with the first images for bandwidth nor stack GPU uploads.
-    const firstImages = [...initialLoads];
-    let loaded = 0;
-    for (const load of firstImages) {
-      void load.then(() => setBootSplashStatus(`地球を読み込み中 ${++loaded}/${firstImages.length}`));
-    }
-    void Promise.all(firstImages).then(async () => {
-      if (disposed) return;
-      await nextFrame();
-      this.earthReady = true;
-      hideBootSplash();
-      if (upgrades.length === 0 || prefersReducedData()) return;
-      await whenIdle();
-      for (const upgrade of upgrades) {
-        // After a context loss the globe stays at 4k.
-        if (disposed || hasLostEarthContext()) return;
-        await upgrade();
-        await nextFrame();
-      }
-    });
-
-    return {
-      group,
-      disposeFns,
-      animatedMaterials,
-      setCountryBordersVisible,
-      setCloudsVisible,
-      setDetailed,
-    };
-  }
-
-  private createCountryBorders(
-    baseGeometry: THREE.SphereGeometry,
-    group: THREE.Group,
-    loadTexture: TextureLoaderFn,
-  ) {
-    const geometry = baseGeometry.clone();
-    // Unlit so the lines stay readable on the night side, like the graticule.
-    const material = new THREE.MeshBasicMaterial({
-      color: this.params.whiteBackground ? 0x2b3440 : 0xe6edf5,
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-    });
-    material.alphaMap = loadTexture(EARTH_ASSETS.countryBorders, (texture) => {
-      material.alphaMap = texture;
-    });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.scale.setScalar(1.0005);
-    group.add(mesh);
-    return mesh;
-  }
-
-  private createMonochromeSurface(
-    geometry: THREE.SphereGeometry,
-    group: THREE.Group,
-    loadTexture: TextureLoaderFn,
-    loadProgressiveTexture: ProgressiveTextureLoader,
-    paperAtlas: boolean,
-  ) {
-    // Reuse the data mask without loading day imagery, clouds, or city lights.
-    const oceanMask: THREE.IUniform<THREE.Texture> = { value: null! };
-    oceanMask.value = loadProgressiveTexture(
-      resolveProgressiveTexture(EARTH_ASSETS.oceanMask, this.earthTextureSize()),
-      (texture) => {
-        oceanMask.value = texture;
-      },
-      THREE.NoColorSpace,
-      // Land until the mask arrives, so the globe is not drawn as ocean.
-      NO_DATA,
-    );
-    const borderMask: THREE.IUniform<THREE.Texture> = { value: null! };
-    borderMask.value = loadTexture(EARTH_ASSETS.countryBorders, (texture) => {
-      borderMask.value = texture;
-    });
-    const material = new THREE.ShaderMaterial({
-      uniforms: {
-        oceanMask,
-        borderMask,
-        showBorders: { value: true },
-        borderColor: { value: new THREE.Color(paperAtlas ? "#88939c" : "#b6c4d6") },
-        oceanColor: { value: new THREE.Color(paperAtlas ? "#f6f7f7" : "#03050a") },
-        landColor: { value: new THREE.Color(paperAtlas ? "#c4cacd" : "#727984") },
-        paperAtlas: { value: paperAtlas },
-        sunDirection: { value: new THREE.Vector3(1, 0, 0) },
-        brightEarth: { value: this.params.brightEarth },
-      },
-      vertexShader: `
-        varying vec2 vUv;
-        varying vec3 vWorldNormal;
-        varying vec3 vViewNormal;
-        varying vec3 vViewPosition;
-        void main() {
-          vUv = uv;
-          vWorldNormal = normalize(mat3(modelMatrix) * normal);
-          vViewNormal = normalize(normalMatrix * normal);
-          vViewPosition = -(modelViewMatrix * vec4(position, 1.0)).xyz;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform sampler2D oceanMask;
-        uniform sampler2D borderMask;
-        uniform bool showBorders;
-        uniform vec3 borderColor;
-        uniform vec3 oceanColor;
-        uniform vec3 landColor;
-        uniform vec3 sunDirection;
-        uniform bool brightEarth;
-        uniform bool paperAtlas;
-        varying vec2 vUv;
-        varying vec3 vWorldNormal;
-        varying vec3 vViewNormal;
-        varying vec3 vViewPosition;
-        void main() {
-          // White denotes water; smooth the mask to suppress inland noise.
-          float water = smoothstep(0.15, 0.85, texture2D(oceanMask, vUv).r);
-          float daylight = max(dot(normalize(vWorldNormal), normalize(sunDirection)), 0.0);
-          // Keep the continents legible on the night side, too.
-          float shade = brightEarth ? 1.0 : 0.55 + 0.45 * daylight;
-          float border = showBorders ? texture2D(borderMask, vUv).r * (1.0 - water) : 0.0;
-          vec3 land = mix(landColor, borderColor, border * (paperAtlas ? 0.26 : 0.4));
-          vec3 surface = mix(land * shade, oceanColor, water);
-          if (paperAtlas) {
-            // A quiet, camera-relative edge keeps the globe legible on both
-            // backgrounds without hiding the map on the simulated night side.
-            float facing = max(dot(normalize(vViewNormal), normalize(vViewPosition)), 0.0);
-            float paperShade = brightEarth ? 1.0 : 0.91 + 0.09 * smoothstep(0.0, 0.6, facing);
-            surface = mix(land, oceanColor, water) * paperShade;
-          }
-          gl_FragColor = vec4(surface, 1.0);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }
-      `,
-    });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.userData.shaderEntry = {
-      sunDirectionUniform: material.uniforms.sunDirection.value as THREE.Vector3,
-    };
-    group.add(mesh);
-    return mesh;
-  }
-
-  private createLayeredEarthSurface(
-    geometry: THREE.SphereGeometry,
-    group: THREE.Group,
-    assets: ReturnType<typeof resolveLayeredEarthAssets>,
-    loadProgressiveTexture: ProgressiveTextureLoader,
-  ) {
-    const brightEarth = !!this.params.brightEarth;
-    // Even out the two day maps, under the sun and under flat "bright earth" light.
-    const { glint, night } = brightEarth ? { glint: 1, night: 1 } : assets.lighting;
-    const albedo = brightEarth ? assets.lighting.bright : assets.lighting.albedo;
-    const material = new THREE.MeshPhongMaterial({
-      color: new THREE.Color().setScalar(albedo),
-      emissive: new THREE.Color("#394754"),
-      emissiveIntensity: (brightEarth ? 0.04 : 0.07) * albedo,
-      // Bright enough for a visible sun glint on the oceans (the specular map
-      // masks it to water), soft enough to stay a highlight, not a hotspot.
-      specular: new THREE.Color(brightEarth ? "#1e2833" : "#1e262e").multiplyScalar(brightEarth ? 1 : glint * 0.5),
-      shininess: brightEarth ? 85 : 400,
-      // Terrain only reads where light grazes it, so this mostly shows near
-      // the terminator; under flat "bright earth" lighting it would be noise.
-      bumpScale: brightEarth ? 0 : 2.2,
-    });
-    const dayMap = loadProgressiveTexture(assets.dayMap, (texture) => {
-      material.map = texture;
-      material.emissiveMap = texture;
-    }, THREE.SRGBColorSpace, DEEP_OCEAN);
-    material.map = dayMap;
-    material.emissiveMap = dayMap;
-    material.specularMap = loadProgressiveTexture(assets.oceanMask, (texture) => {
-      material.specularMap = texture;
-    }, THREE.NoColorSpace, ALL_WATER);
-    if (!brightEarth) {
-      material.bumpMap = loadProgressiveTexture({ initial: assets.reliefMap }, (texture) => {
-        material.bumpMap = texture;
-      }, THREE.NoColorSpace, NO_DATA);
-    }
-
-    const sunDirection = new THREE.Vector3(1, 0, 0);
-    if (!brightEarth) {
-      material.onBeforeCompile = (shader) => {
-        shader.uniforms.sunDirection = { value: sunDirection };
-        shader.uniforms.nightLift = { value: NIGHT_LIFT * night };
-        shader.vertexShader = shader.vertexShader
-          .replace("#include <common>", "#include <common>\nvarying vec3 vSunWorldNormal;")
-          .replace(
-            "#include <beginnormal_vertex>",
-            "#include <beginnormal_vertex>\nvSunWorldNormal = normalize(mat3(modelMatrix) * objectNormal);",
-          );
-        shader.fragmentShader = shader.fragmentShader
-          .replace(
-            "#include <common>",
-            `#include <common>
-            uniform vec3 sunDirection;
-            uniform float nightLift;
-            varying vec3 vSunWorldNormal;
-            // Filmic curve (Narkowicz's ACES fit) for the globe alone, so user
-            // colours on satellites and lines are not tone-mapped.
-            vec3 earthFilmic(vec3 x) {
-              return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
-            }`,
-          )
-          // three's Blinn-Phong uses a Schlick Fresnel that rises to white at
-          // grazing angles whatever the specular colour, which drew a white
-          // blob on the limb. Let the specular colour alone set the glint.
-          .replace(
-            "#include <lights_phong_pars_fragment>",
-            `vec3 earthGlintBRDF(const in vec3 lightDir, const in vec3 viewDir, const in vec3 normal,
-                const in vec3 specularColor, const in float shininess) {
-              vec3 halfDir = normalize(lightDir + viewDir);
-              return specularColor * 0.25 * D_BlinnPhong(shininess, saturate(dot(normal, halfDir)));
-            }
-            ${THREE.ShaderChunk.lights_phong_pars_fragment.replace("BRDF_BlinnPhong(", "earthGlintBRDF(")}`,
-          )
-          .replace(
-            "#include <lights_fragment_end>",
-            `#include <lights_fragment_end>
-            // Fade the glint at the limb, where Blinn-Phong smears it into a streak.
-            reflectedLight.directSpecular *= smoothstep(0.05, 0.4, dot(normal, normalize(vViewPosition)));`,
-          )
-          .replace(
-            "#include <opaque_fragment>",
-            `float sunCos = dot(normalize(vSunWorldNormal), normalize(sunDirection));
-            // Sunlight near the terminator crosses the most air: warm and dim it.
-            float dusk = smoothstep(-0.06, 0.06, sunCos) * (1.0 - smoothstep(0.06, 0.32, sunCos));
-            outgoingLight *= mix(vec3(1.0), vec3(1.0, 0.66, 0.42), dusk * 0.6);
-            // Keep the night side readable: a flat share of the day map where
-            // the sun is down (the city lights layer adds on top).
-            outgoingLight += diffuseColor.rgb * nightLift * (1.0 - smoothstep(-0.15, 0.1, sunCos));
-            // Daylight scattered by the air: a faint blue over the oceans
-            // (specularStrength is the water mask), barely any over land so
-            // the photo stays crisp, slightly thicker toward the limb.
-            float limb = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
-            outgoingLight += vec3(0.006, 0.017, 0.042) * sqrt(max(sunCos, 0.0))
-              * mix(0.15, 1.0, specularStrength) * (1.0 + 0.7 * limb);
-            outgoingLight = earthFilmic(outgoingLight * 1.1);
-            #include <opaque_fragment>`,
-          );
-      };
-    } else {
-      // Flat light leaves the photo's near-black oceans black; give all water
-      // the same faint blue the sunlit side gets from the air.
-      material.onBeforeCompile = (shader) => {
-        shader.fragmentShader = shader.fragmentShader.replace(
-          "#include <opaque_fragment>",
-          `outgoingLight += vec3(0.010, 0.028, 0.068) * specularStrength;
-          #include <opaque_fragment>`,
-        );
-      };
-    }
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.userData.shaderEntry = { sunDirectionUniform: sunDirection };
-    group.add(mesh);
-    return mesh;
-  }
-
-  private createEarthClouds(
-    baseGeometry: THREE.SphereGeometry,
-    group: THREE.Group,
-    assets: ReturnType<typeof resolveLayeredEarthAssets>,
-    loadTexture: TextureLoaderFn,
-  ) {
-    const geometry = baseGeometry.clone();
-    const material = new THREE.MeshPhongMaterial({
-      color: 0xfafcff,
-      transparent: true,
-      opacity: this.params.brightEarth ? 0.24 : 0.62,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      shininess: 8,
-    });
-    const cloudMap = loadTexture(assets.cloudsMap, (texture) => {
-      material.map = texture;
-      material.alphaMap = texture;
-    }, THREE.SRGBColorSpace);
-    material.map = cloudMap;
-    material.alphaMap = cloudMap;
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.scale.setScalar(1.008);
-    group.add(mesh);
-    return mesh;
-  }
-
-  private createNightLights(
-    baseGeometry: THREE.SphereGeometry,
-    group: THREE.Group,
-    assets: ReturnType<typeof resolveLayeredEarthAssets>,
-    loadProgressiveTexture: ProgressiveTextureLoader,
-  ) {
-    const geometry = baseGeometry.clone();
-    const lightsMap: THREE.IUniform<THREE.Texture> = { value: null! };
-    lightsMap.value = loadProgressiveTexture(assets.lightsMap, (texture) => {
-      lightsMap.value = texture;
-    }, THREE.SRGBColorSpace, NO_DATA);
-    const material = new THREE.ShaderMaterial({
-      uniforms: {
-        lightsMap,
-        sunDirection: { value: new THREE.Vector3(1, 0, 0) },
-        intensity: { value: this.params.brightEarth ? 0.16 : 0.95 },
-      },
-      vertexShader: `
-        varying vec2 vUv;
-        varying vec3 vWorldNormal;
-
-        void main() {
-          vUv = uv;
-          vWorldNormal = normalize(mat3(modelMatrix) * normal);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform sampler2D lightsMap;
-        uniform vec3 sunDirection;
-        uniform float intensity;
-        varying vec2 vUv;
-        varying vec3 vWorldNormal;
-
-        void main() {
-          vec3 mapColor = texture2D(lightsMap, vUv).rgb;
-          float diffuse = dot(normalize(vWorldNormal), normalize(sunDirection));
-          float nightMask = 1.0 - smoothstep(0.02, 0.42, diffuse);
-          float luminance = dot(mapColor, vec3(0.299, 0.587, 0.114));
-          float boosted = pow(luminance, 0.68);
-          float alpha = boosted * nightMask * intensity;
-          gl_FragColor = vec4(mapColor * nightMask * intensity * 1.08, alpha);
-        }
-      `,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.scale.setScalar(1.001);
-    mesh.userData.shaderEntry = {
-      sunDirectionUniform: material.uniforms.sunDirection.value as THREE.Vector3,
-    };
-    group.add(mesh);
-    return mesh;
-  }
-
-  private createAtmosphere(baseGeometry: THREE.SphereGeometry, group: THREE.Group, darkMonochrome = false) {
-    const outer = this.createAtmosphereLayer(baseGeometry, group, {
-      side: THREE.BackSide,
-      scale: darkMonochrome ? 1.018 : 1.055,
-      glowStrength: darkMonochrome ? 0.25 : this.params.brightEarth ? 0.14 : 0.22,
-      sunFloor: darkMonochrome ? 0.8 : 0.22,
-      fresnelPower: 2.6,
-      color: darkMonochrome ? "#2d8bd4" : "#4f97ff",
-    });
-    const inner = this.createAtmosphereLayer(baseGeometry, group, {
-      side: THREE.FrontSide,
-      scale: darkMonochrome ? 1.003 : 1.016,
-      glowStrength: darkMonochrome ? 0.3 : this.params.brightEarth ? 0.045 : 0.08,
-      sunFloor: darkMonochrome ? 0.8 : 0.32,
-      fresnelPower: darkMonochrome ? 4.0 : 1.35,
-      color: darkMonochrome ? "#2d8bd4" : "#a8d4ff",
-    });
-    inner.userData.companion = outer;
-    return inner;
-  }
-
-  private createAtmosphereLayer(
-    baseGeometry: THREE.SphereGeometry,
-    group: THREE.Group,
-    options: {
-      side: THREE.Side;
-      scale: number;
-      glowStrength: number;
-      sunFloor: number;
-      fresnelPower: number;
-      color: string;
-    },
-  ) {
-    const geometry = baseGeometry.clone();
-    const darkMonochrome = this.params.earthTexture === DARK_MONOCHROME_EARTH_MODE;
-    const material = new THREE.ShaderMaterial({
-      defines: darkMonochrome ? { DARK_MONOCHROME: 1 } : {},
-      uniforms: {
-        sunDirection: { value: new THREE.Vector3(1, 0, 0) },
-        glowStrength: { value: options.glowStrength },
-        atmosphereColor: { value: new THREE.Color(options.color) },
-        sunFloor: { value: options.sunFloor },
-        fresnelPower: { value: options.fresnelPower },
-      },
-      vertexShader: `
-        varying vec3 vWorldPosition;
-        varying vec3 vWorldNormal;
-
-        void main() {
-          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-          vWorldPosition = worldPosition.xyz;
-          vWorldNormal = normalize(mat3(modelMatrix) * normal);
-          gl_Position = projectionMatrix * viewMatrix * worldPosition;
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 sunDirection;
-        uniform vec3 atmosphereColor;
-        uniform float glowStrength;
-        uniform float sunFloor;
-        uniform float fresnelPower;
-        varying vec3 vWorldPosition;
-        varying vec3 vWorldNormal;
-
-        void main() {
-          vec3 normalDir = normalize(vWorldNormal);
-          vec3 viewDir = normalize(cameraPosition - vWorldPosition);
-          float fresnel = pow(1.0 - max(dot(viewDir, normalDir), 0.0), fresnelPower);
-          float sunAmount = sunFloor + (1.0 - sunFloor) * max(dot(normalDir, normalize(sunDirection)), 0.0);
-          float alpha = fresnel * sunAmount * glowStrength;
-          #ifndef DARK_MONOCHROME
-            // The limb over the terminator glows orange, as at sunrise/sunset.
-            float sunCos = dot(normalDir, normalize(sunDirection));
-            float dusk = exp(-pow(sunCos / 0.22, 2.0));
-            vec3 glowColor = mix(atmosphereColor, vec3(1.0, 0.56, 0.3), dusk * 0.7);
-            alpha *= 1.0 + 0.6 * dusk;
-          #endif
-          #ifdef DARK_MONOCHROME
-            // AdditiveBlending applies alpha; output the blue tint only once.
-            gl_FragColor = vec4(atmosphereColor, alpha);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-          #else
-            gl_FragColor = vec4(glowColor * alpha, alpha);
-          #endif
-        }
-      `,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      side: options.side,
-      depthWrite: false,
-    });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.scale.setScalar(options.scale);
-    mesh.userData.shaderEntry = {
-      sunDirectionUniform: material.uniforms.sunDirection.value as THREE.Vector3,
-    };
-    group.add(mesh);
-    return mesh;
   }
 }
