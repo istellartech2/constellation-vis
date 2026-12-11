@@ -1,13 +1,10 @@
 import { propagateAtJulianDate } from "./propagation";
 import { SimulationClock } from "./simulationClock";
-// High-level wrapper around the Three.js scene used by the visualizer.
-// Moved from useSatelliteScene for better organization.
 
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import * as satellite from "satellite.js";
 import { toSatrec } from "./satellites";
-import type { SatelliteSpec } from "./satellites";
 import { catalogFromSpecs, type SatelliteCatalog } from "./satelliteCatalog";
 import {
   MASS_FOCUS_LIMIT,
@@ -96,31 +93,14 @@ import {
 } from "./earthTextureLoader";
 import { isFiniteCameraSnapshot, type CameraSnapshot, type ViewFrame } from "./viewState";
 import { LaunchSiteImageryLayer, type LaunchSiteImageryCredit } from "./launchSiteImagery";
-import type { IslEndpoint, IslPathResult, IslSettings, IslShellRange } from "./isl/types";
-import { pathEdgeKeys } from "./isl/edgeKey";
-import { endpointEci, endpointObserver, type Vec3 } from "./isl/geometry";
-import {
-  buildIslWorkerSettingsPayload,
-  type IslRoutingWorkerComputeRequest,
-  type IslRoutingWorkerConfigureRequest,
-  type IslRoutingWorkerInitRequest,
-  type IslRoutingWorkerResponse,
-} from "../workers/islRoutingWorker.types";
-
-/** Equatorial and polar radii of Earth in kilometres. */
-const EARTH_RADIUS_EQUATOR_KM = 6378.137;
-const EARTH_RADIUS_POLAR_KM = 6356.7523142;
+import type { Vec3 } from "./isl/geometry";
+import { IslLayer, type IslLayerParams } from "./islLayer";
+import { GroundTrack } from "./groundTrack";
+import { toScene } from "./sceneCoordinates";
+import { EARTH_RADIUS_EQUATOR_KM, EARTH_RADIUS_POLAR_KM, EARTH_RADIUS_EQUATOR_M } from "./orbitalPhysics";
 
 /** Geostationary orbit radius (from Earth's centre) in kilometres. */
 const GEO_RADIUS_KM = 42164;
-
-/** Sim-time spacing of ground-track samples. */
-const GROUND_TRACK_STEP_MS = 30_000;
-/** Maximum number of ground-track samples kept in memory. */
-const MAX_GROUND_TRACK_POINTS = 288_000; // 100 days at 30 s intervals
-const INITIAL_GROUND_TRACK_CAPACITY = 4096;
-/** Ground-track height above the surface, lifted slightly to avoid z-fighting. */
-const GROUND_TRACK_HEIGHT_KM = EARTH_RADIUS_EQUATOR_KM * 0.001;
 
 const STATION_CONE_SEGMENTS = 32;
 
@@ -161,7 +141,7 @@ const THIRDPERSON_MAX_PITCH = THREE.MathUtils.degToRad(82);
 const FOLLOW_LERP_ALPHA = 0.14;
 
 /** Scene units (Earth equatorial radii) per metre. */
-const SCENE_UNITS_PER_M = 1 / 6_378_137;
+const SCENE_UNITS_PER_M = 1 / EARTH_RADIUS_EQUATOR_M;
 /** Free camera: closest approach to the Earth's centre (≈60 km above the equator, ≈80 km above the poles). */
 const FREE_CAMERA_MIN_DISTANCE = 1 + 60 / EARTH_RADIUS_EQUATOR_KM;
 /** Free and satellite-follow cameras: minimum height above the drawn globe (1 km). */
@@ -231,10 +211,6 @@ const EARTH_DETAIL_EXIT_ALTITUDE = 350 / EARTH_RADIUS_EQUATOR_KM;
 const CONE_SLEW_MAX_SATELLITES = 64;
 /** While riding, ground-station markers and cones closer than this to the camera are hidden (Earth radii). */
 const RIDE_STATION_HIDE_DISTANCE = 200 / EARTH_RADIUS_EQUATOR_KM;
-
-/** Pre-allocated capacity for the ISL path LineSegments geometry. */
-const ISL_PATH_INITIAL_SEGMENTS = 64;
-const ISL_RECOMPUTE_MIN_REAL_MS = 200;
 
 /** Pick radius around the pointer, in CSS pixels (bigger for touch). */
 const PICK_RADIUS_MOUSE_PX = 12;
@@ -351,12 +327,12 @@ function sameRideSubject(a: RideSubject, b: RideSubject): boolean {
   return a.kind === b.kind && (a.kind !== "trajectory" || a.id === (b as { id: string }).id);
 }
 
-export interface SatelliteSceneParams {
+export interface SatelliteSceneParams extends IslLayerParams {
   mountRef: React.RefObject<HTMLDivElement | null>;
   timeRef: React.RefObject<HTMLDivElement | null>;
   speedRef: React.MutableRefObject<number>;
   startTime: Date;
-  satellites: SatelliteSpec[];
+
   /**
    * Merged catalog of every display layer (CelesTrak groups, TLE/OMM files,
    * filings, synthetic sets), hidden layers included so indexes never shift.
@@ -467,18 +443,7 @@ export interface SatelliteSceneParams {
   stationInfoRef?: React.RefObject<HTMLPreElement | null>;
   /** Fired with the latest framing when the user finishes a camera manipulation or the mode changes. */
   onCameraChange?: (snapshot: CameraSnapshot) => void;
-  /** ISL routing settings; enabled:false (or endpoints unset) fully disables computation & rendering. */
-  islSettings: IslSettings;
-  /**
-   * Shell index ranges for the current `satellites` array, computed once at
-   * the same time (Update click) that produced it — never a stale snapshot.
-   * Empty when the constellation has no shells.
-   */
-  islShellRanges: IslShellRange[];
-  /** Fired whenever the ISL path result is (re)computed, and with null when disabled. */
-  onIslResult?: (result: IslPathResult | null) => void;
-  /** Fired with a user-facing message when the routing worker reports an error, and null once cleared. */
-  onIslError?: (message: string | null) => void;
+
   /**
    * Fired with the imagery credit when a launch-site imagery patch is first
    * drawn, and with null when none is drawn any more (also on dispose).
@@ -580,15 +545,8 @@ export default class SatelliteScene {
    */
   private readonly renderOrigin = new THREE.Vector3();
   private readonly originScratch = new THREE.Vector3();
-  /**
-   * Trail of the selected satellite's sub-satellite point. Vertices are stored
-   * Earth-fixed and the line is rotated with the Earth each frame, so past
-   * samples never need re-projecting; only the live tip vertex moves.
-   */
-  private groundTrackLine: THREE.Line | null = null;
-  private groundTrackPositions = new Float32Array(0);
-  private groundTrackCount = 0;
-  private groundTrackNextSampleMs = 0;
+  private groundTrack: GroundTrack | null = null;
+
   private currentSimDate: Date;
   private animationFrameId: number | null = null;
 
@@ -636,55 +594,8 @@ export default class SatelliteScene {
   private readonly fovConeMinHeight: number;
   private linkMaterial: THREE.LineBasicMaterial;
 
-  private readonly islPathGeometry: THREE.BufferGeometry;
-  // Reassigned (not readonly) by ensureIslPathCapacity when a path exceeds the
-  // current buffer capacity — reallocated on demand (default capacity 64
-  // segments) rather than clamped.
-  private islPathPosAttr: THREE.BufferAttribute;
-  private islPathColorAttr: THREE.BufferAttribute;
-  private islPathCapacitySegments = ISL_PATH_INITIAL_SEGMENTS;
-  // Scratch vectors reused every frame by applyIslPathToScene — avoids
-  // allocating 2 THREE.Vector3 per path segment at up to 60fps.
-  private readonly islScratchFrom = new THREE.Vector3();
-  private readonly islScratchTo = new THREE.Vector3();
-  private readonly islPathLines: THREE.LineSegments;
-  private readonly islPathMaterial: THREE.LineBasicMaterial;
-  private readonly islEndpointGeo: THREE.SphereGeometry;
-  private readonly islEndpointMatA: THREE.MeshBasicMaterial;
-  private readonly islEndpointMatB: THREE.MeshBasicMaterial;
-  private readonly islEndpointMeshA: THREE.Mesh;
-  private readonly islEndpointMeshB: THREE.Mesh;
-  private satEciPositions: Vec3[] = [];
-  private islLastResult: IslPathResult | null = null;
-  private islLastRecomputeSimMs: number | null = null;
-  private islLastRecomputeRealMs = 0;
-  private islForceRecompute = true;
-  private islPreviousPathEdgeKeys: number[] | null = null;
-  private readonly islGslColor: THREE.Color;
-  private readonly islIslColor: THREE.Color;
-  private islGslColorHex: string;
-  private islIslColorHex: string;
-  /**
-   * The path result whose colors are currently baked into
-   * `islPathColorAttr`, and whether a color-setting change since then still
-   * needs to be applied. `applyIslPathToScene` runs every frame (positions
-   * move continuously), but the color buffer only actually needs rewriting
-   * when the result reference changes (a new compute) or the ISL/GSL color
-   * setting changes — previously it was rewritten and re-uploaded to the GPU
-   * unconditionally every frame.
-   */
-  private islColorsAppliedFor: IslPathResult | null = null;
-  private islColorsDirty = true;
-  /**
-   * Offloads ISL candidate generation + Dijkstra to a worker thread.
-   * Lazily created on first enable via {@link ensureIslWorker}.
-   */
-  private islWorker: Worker | null = null;
-  private islWorkerRequestId = 0;
-  private islComputeInFlight = false;
-  /** Identity of the settings last sent via "configure" — reference equality is enough. */
-  private islLastConfiguredSettings: IslSettings | null = null;
-  private islLastConfiguredShellRanges: IslShellRange[] | null = null;
+  private readonly isl: IslLayer;
+  private readonly satEciPositions: Vec3[];
 
   private readonly simulationClock: SimulationClock;
   private lastSimTimeNotificationMs: number | null = null;
@@ -1017,38 +928,9 @@ export default class SatelliteScene {
 
     this.satEciPositions = this.satRecs.map(() => ({ x: 0, y: 0, z: 0 }));
 
-    const islMaxVertices = ISL_PATH_INITIAL_SEGMENTS * 2;
-    const islPositions = new Float32Array(islMaxVertices * 3);
-    const islColors = new Float32Array(islMaxVertices * 3);
-    this.islPathGeometry = new THREE.BufferGeometry();
-    this.islPathPosAttr = new THREE.BufferAttribute(islPositions, 3);
-    this.islPathColorAttr = new THREE.BufferAttribute(islColors, 3);
-    this.islPathGeometry.setAttribute("position", this.islPathPosAttr);
-    this.islPathGeometry.setAttribute("color", this.islPathColorAttr);
-    this.islPathGeometry.setDrawRange(0, 0);
-    this.islGslColor = new THREE.Color(params.islSettings.gslColor);
-    this.islIslColor = new THREE.Color(params.islSettings.islColor);
-    this.islGslColorHex = params.islSettings.gslColor;
-    this.islIslColorHex = params.islSettings.islColor;
-    this.islPathMaterial = new THREE.LineBasicMaterial({ vertexColors: true, linewidth: 2 });
-    this.islPathLines = new THREE.LineSegments(this.islPathGeometry, this.islPathMaterial);
-    this.islPathLines.visible = false;
-    // Re-based at renderOrigin in 近接; the static bounding sphere would cull it wrongly.
-    this.islPathLines.frustumCulled = false;
-    this.scene.add(this.islPathLines);
-
-    // Endpoint markers reuse the same two colors as the path segments
-    // — matches the pre-existing visual convention of A=GSL-pink, B=ISL-cyan
-    // rather than duplicating them as separate hardcoded, settings-independent constants.
-    this.islEndpointGeo = new THREE.SphereGeometry(0.014, 12, 12);
-    this.islEndpointMatA = new THREE.MeshBasicMaterial({ color: this.islGslColor });
-    this.islEndpointMatB = new THREE.MeshBasicMaterial({ color: this.islIslColor });
-    this.islEndpointMeshA = new THREE.Mesh(this.islEndpointGeo, this.islEndpointMatA);
-    this.islEndpointMeshB = new THREE.Mesh(this.islEndpointGeo, this.islEndpointMatB);
-    this.islEndpointMeshA.visible = false;
-    this.islEndpointMeshB.visible = false;
-    this.scene.add(this.islEndpointMeshA);
-    this.scene.add(this.islEndpointMeshB);
+    this.isl = new IslLayer(this.scene, params, (index) =>
+      this.massLayer ? this.propagateIndex(index, this.currentSimDate)?.position : this.satEciPositions[index],
+    );
 
     // Deferred until ISL is actually enabled: most sessions never turn
     // it on, so spawning a worker + shipping the full satellite list to it on
@@ -1704,24 +1586,9 @@ export default class SatelliteScene {
     // must not back-fill the skipped interval) and redraw its orbit from now.
     if (this.selectedIndex !== null) {
       this.updateTrack();
-      if (this.groundTrackLine) {
-        this.groundTrackCount = 0;
-        this.groundTrackNextSampleMs = ms;
-        this.updateGroundTrack(satellite.gstime(this.currentSimDate));
-      }
+      this.groundTrack?.restart(this.currentSimDate);
     }
-    // ISL: drop the old path (its edges are meaningless at the new time),
-    // ignore any in-flight compute, and recompute now — even while paused. A
-    // jump is not an autonomous handover, so it is not counted as a switch.
-    this.islWorkerRequestId++;
-    this.islComputeInFlight = false;
-    this.islForceRecompute = true;
-    this.islPreviousPathEdgeKeys = null;
-    if (this.islLastResult !== null) {
-      this.islLastResult = null;
-      this.applyIslPathToScene(null);
-      this.params.onIslResult?.(null);
-    }
+    this.isl.seek();
   }
 
   /** Capture the current camera framing for persistence. */
@@ -1805,30 +1672,7 @@ export default class SatelliteScene {
   updateParams(next: SatelliteSceneParams) {
     const prev = this.params;
     this.params = next;
-
-    // ISL settings changes must trigger an immediate recompute even while paused
-    // (§1.6.3); the throttled sim/real-time checks in updateIslMarkersAndPath
-    // otherwise only fire once the sim clock advances.
-    if (next.islSettings !== prev.islSettings || next.islShellRanges !== prev.islShellRanges) {
-      this.islForceRecompute = true;
-    }
-
-    // Endpoint changes are user-driven, not autonomous handover — reset the
-    // hysteresis/switch-tracking state so they don't get miscounted as a path
-    // switch, and drop the stale path immediately so it never renders a
-    // geometrically-impossible line from the old path's tail to the new
-    // marker position while the fresh compute is in flight.
-    if (
-      next.islSettings.endpointA !== prev.islSettings.endpointA ||
-      next.islSettings.endpointB !== prev.islSettings.endpointB
-    ) {
-      this.islPreviousPathEdgeKeys = null;
-      if (this.islLastResult !== null) {
-        this.islLastResult = null;
-        this.applyIslPathToScene(null);
-        this.params.onIslResult?.(null);
-      }
-    }
+    this.isl.updateParams(next);
 
     // Visibility of objects the animate loop does not touch.
     this.graticule.visible = next.showGraticule;
@@ -1869,15 +1713,6 @@ export default class SatelliteScene {
     this.fovConeColor.set(next.fovConeColor);
     this.groundConeColor.set(next.groundConeColor);
     this.stationConeMaterials.forEach((m) => m.color.set(next.groundConeColor));
-    if (this.islGslColorHex !== next.islSettings.gslColor || this.islIslColorHex !== next.islSettings.islColor) {
-      this.islGslColor.set(next.islSettings.gslColor);
-      this.islIslColor.set(next.islSettings.islColor);
-      this.islEndpointMatA.color.set(next.islSettings.gslColor);
-      this.islEndpointMatB.color.set(next.islSettings.islColor);
-      this.islGslColorHex = next.islSettings.gslColor;
-      this.islIslColorHex = next.islSettings.islColor;
-      this.islColorsDirty = true;
-    }
 
     // FOV cone geometry depends on the half-angle.
     if (next.fovConeHalfAngleDeg !== prev.fovConeHalfAngleDeg) {
@@ -1951,101 +1786,6 @@ export default class SatelliteScene {
     this.params.onSelectStation?.(idx);
   }
 
-  private resetGroundTrack() {
-    this.clearGroundTrack();
-    const material = new THREE.LineBasicMaterial({ color: 0x00ffff });
-    this.groundTrackLine = new THREE.Line(new THREE.BufferGeometry(), material);
-    this.groundTrackLine.frustumCulled = false;
-    this.groundTrackPositions = new Float32Array(INITIAL_GROUND_TRACK_CAPACITY * 3);
-    this.groundTrackCount = 0;
-    this.groundTrackNextSampleMs = this.currentSimDate.getTime();
-    this.bindGroundTrackBuffer();
-    this.scene.add(this.groundTrackLine);
-    this.updateGroundTrack(satellite.gstime(this.currentSimDate));
-  }
-
-  private clearGroundTrack() {
-    if (this.groundTrackLine) {
-      this.groundTrackLine.geometry.dispose();
-      (this.groundTrackLine.material as THREE.Material).dispose();
-      this.scene.remove(this.groundTrackLine);
-      this.groundTrackLine = null;
-    }
-    this.groundTrackPositions = new Float32Array(0);
-    this.groundTrackCount = 0;
-  }
-
-  private bindGroundTrackBuffer() {
-    if (!this.groundTrackLine) return;
-    const attr = new THREE.BufferAttribute(this.groundTrackPositions, 3);
-    attr.setUsage(THREE.DynamicDrawUsage);
-    this.groundTrackLine.geometry.dispose();
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", attr);
-    this.groundTrackLine.geometry = geometry;
-  }
-
-  /** Write the Earth-fixed sub-satellite point at `date` into vertex `index`. */
-  private writeGroundTrackVertex(satIndex: number, date: Date, index: number): boolean {
-    const pv = this.propagateIndex(satIndex, date);
-    if (!pv) return false;
-    const geo = satellite.eciToGeodetic(pv.position, satellite.gstime(date));
-    const ecf = satellite.geodeticToEcf({
-      longitude: geo.longitude,
-      latitude: geo.latitude,
-      height: GROUND_TRACK_HEIGHT_KM,
-    });
-    const o = index * 3;
-    this.groundTrackPositions[o] = ecf.x / EARTH_RADIUS_EQUATOR_KM;
-    this.groundTrackPositions[o + 1] = ecf.z / EARTH_RADIUS_POLAR_KM;
-    this.groundTrackPositions[o + 2] = -ecf.y / EARTH_RADIUS_EQUATOR_KM;
-    return true;
-  }
-
-  /** Make room for at least `needed` vertices, growing or dropping the oldest half. */
-  private ensureGroundTrackCapacity(needed: number) {
-    const capacity = this.groundTrackPositions.length / 3;
-    if (needed <= capacity) return;
-    if (capacity < MAX_GROUND_TRACK_POINTS + 1) {
-      const next = new Float32Array(Math.min(capacity * 2, MAX_GROUND_TRACK_POINTS + 1) * 3);
-      next.set(this.groundTrackPositions);
-      this.groundTrackPositions = next;
-      this.bindGroundTrackBuffer();
-      return;
-    }
-    const drop = Math.floor(this.groundTrackCount / 2);
-    this.groundTrackPositions.copyWithin(0, drop * 3, this.groundTrackCount * 3);
-    this.groundTrackCount -= drop;
-  }
-
-  /**
-   * Append any samples due since the last frame and move the live tip to the
-   * exact current position, so the trail grows continuously rather than in
-   * sample-sized steps.
-   */
-  private updateGroundTrack(gmst: number) {
-    const line = this.groundTrackLine;
-    if (!line || this.selectedIndex === null) return;
-    const satIndex = this.selectedIndex;
-    const nowMs = this.currentSimDate.getTime();
-    // Time moved backwards (seek/reverse): restart the trail from here.
-    if (this.groundTrackCount > 0 && nowMs < this.groundTrackNextSampleMs - GROUND_TRACK_STEP_MS) {
-      this.groundTrackCount = 0;
-      this.groundTrackNextSampleMs = nowMs;
-    }
-    while (this.groundTrackNextSampleMs <= nowMs) {
-      this.ensureGroundTrackCapacity(this.groundTrackCount + 2);
-      const sampleDate = new Date(this.groundTrackNextSampleMs);
-      if (this.writeGroundTrackVertex(satIndex, sampleDate, this.groundTrackCount)) this.groundTrackCount += 1;
-      this.groundTrackNextSampleMs += GROUND_TRACK_STEP_MS;
-    }
-    this.ensureGroundTrackCapacity(this.groundTrackCount + 1);
-    const hasTip = this.writeGroundTrackVertex(satIndex, this.currentSimDate, this.groundTrackCount);
-    line.geometry.setDrawRange(0, this.groundTrackCount + (hasTip ? 1 : 0));
-    line.geometry.getAttribute("position").needsUpdate = true;
-    line.rotation.y = gmst;
-  }
-
   /**
    * ECI state (km, km/s) of global satellite index `i` at `date` from
    * whichever propagator draws it — SGP4 for CPU-drawn editor satellites,
@@ -2086,7 +1826,8 @@ export default class SatelliteScene {
     this.catalogLayer?.setSelected(idx >= this.satCount ? idx - this.satCount : null);
     this.params.onSelect?.(idx);
     this.updateTrack();
-    this.resetGroundTrack();
+    this.groundTrack?.dispose();
+    this.groundTrack = new GroundTrack(this.scene, this.currentSimDate, (date) => this.propagateIndex(idx, date)?.position);
   }
 
   private clearSatelliteSelection() {
@@ -2098,7 +1839,8 @@ export default class SatelliteScene {
     this.hasCachedVelocity = false;
     this.params.onSelect?.(null);
     this.updateTrack();
-    this.clearGroundTrack();
+    this.groundTrack?.dispose();
+    this.groundTrack = null;
   }
 
   private clearSelections() {
@@ -2126,13 +1868,7 @@ export default class SatelliteScene {
       if (pv) {
         this.orbitLineTimes.push(d.getTime());
         const { x, y, z } = pv.position;
-        points.push(
-          new THREE.Vector3(
-            x / EARTH_RADIUS_EQUATOR_KM,
-            z / EARTH_RADIUS_POLAR_KM,
-            -y / EARTH_RADIUS_EQUATOR_KM,
-          ),
-        );
+        points.push(toScene(x, y, z, new THREE.Vector3()));
       }
     }
     const geom = new THREE.BufferGeometry().setFromPoints(points);
@@ -2158,10 +1894,10 @@ export default class SatelliteScene {
       const st = this.propagateIndex(sel, simDate);
       const p = st?.position;
       if (p && Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)) {
-        this.renderOrigin.set(p.x / EARTH_RADIUS_EQUATOR_KM, p.z / EARTH_RADIUS_POLAR_KM, -p.y / EARTH_RADIUS_EQUATOR_KM);
+        toScene(p.x, p.y, p.z, this.renderOrigin);
       }
     }
-    for (const object of [this.fovCones, this.fovMissCones, this.fovMissBoresights, this.linkSegments, this.islPathLines]) {
+    for (const object of [this.fovCones, this.fovMissCones, this.fovMissBoresights, this.linkSegments, this.isl.lines]) {
       object.position.copy(this.renderOrigin);
     }
   }
@@ -2275,238 +2011,6 @@ export default class SatelliteScene {
   }
 
   private readonly closeUpOrbitTimes: number[] = [];
-
-  // Reused across calls: avoids allocating a fresh observer literal
-  // every frame for each of the two endpoints.
-  private readonly islScratchObserver = { longitude: 0, latitude: 0, height: 0 };
-
-  private islEndpointScenePosition(endpoint: IslEndpoint, gmst: number, target: THREE.Vector3): THREE.Vector3 {
-    endpointObserver(endpoint, this.islScratchObserver);
-    const eci = endpointEci(this.islScratchObserver, gmst);
-    return target.set(
-      eci.x / EARTH_RADIUS_EQUATOR_KM,
-      eci.z / EARTH_RADIUS_POLAR_KM,
-      -eci.y / EARTH_RADIUS_EQUATOR_KM,
-    );
-  }
-
-  private islNodeScenePosition(nodeId: number, target: THREE.Vector3): THREE.Vector3 {
-    // The routing worker only knows the editor satellites; its two endpoint
-    // node ids follow them, ahead of any catalog rows drawn after them.
-    const satCount = this.params.satellites.length;
-    if (nodeId === satCount) return target.copy(this.islEndpointMeshA.position);
-    if (nodeId === satCount + 1) return target.copy(this.islEndpointMeshB.position);
-    const p = this.massLayer
-      ? this.propagateIndex(nodeId, this.currentSimDate)?.position ?? { x: 0, y: 0, z: 0 }
-      : this.satEciPositions[nodeId];
-    return target.set(
-      p.x / EARTH_RADIUS_EQUATOR_KM,
-      p.z / EARTH_RADIUS_POLAR_KM,
-      -p.y / EARTH_RADIUS_EQUATOR_KM,
-    );
-  }
-
-  /**
-   * Recompute (throttled per §1.6.3) and render the ISL path, and keep the
-   * endpoint markers positioned every frame regardless of recompute timing.
-   */
-  private updateIslMarkersAndPath(simDate: Date, gmst: number, nowRealMs: number) {
-    const settings = this.params.islSettings;
-    const endpointA = settings.endpointA;
-    const endpointB = settings.endpointB;
-    const active = settings.enabled && !!endpointA && !!endpointB;
-
-    this.islEndpointMeshA.visible = active;
-    this.islEndpointMeshB.visible = active;
-
-    if (!active) {
-      this.islPathLines.visible = false;
-      this.islPathGeometry.setDrawRange(0, 0);
-      this.islLastRecomputeSimMs = null;
-      this.islPreviousPathEdgeKeys = null;
-      // Invalidate any in-flight worker request so a late response can't
-      // resurrect a path after ISL has been disabled.
-      this.islWorkerRequestId++;
-      this.islComputeInFlight = false;
-      this.params.onIslError?.(null);
-      if (this.islLastResult !== null) {
-        this.islLastResult = null;
-        this.params.onIslResult?.(null);
-      }
-      return;
-    }
-
-    this.islEndpointMeshA.position.copy(this.islEndpointScenePosition(endpointA, gmst, this.islScratchFrom));
-    this.islEndpointMeshB.position.copy(this.islEndpointScenePosition(endpointB, gmst, this.islScratchTo));
-
-    const simMs = simDate.getTime();
-    const dueBySim =
-      this.islLastRecomputeSimMs === null ||
-      Math.abs(simMs - this.islLastRecomputeSimMs) >= settings.recomputeIntervalSimS * 1000;
-    const dueByReal = nowRealMs - this.islLastRecomputeRealMs >= ISL_RECOMPUTE_MIN_REAL_MS;
-
-    if (!this.islForceRecompute && !(dueBySim && dueByReal)) {
-      this.applyIslPathToScene(this.islLastResult);
-      return;
-    }
-
-    // Node list stays fixed until the worker responds — keep rendering the
-    // last known path with fresh (moving) vertex positions this frame.
-    this.applyIslPathToScene(this.islLastResult);
-
-    // Avoid piling up requests if the worker is still busy with a previous one.
-    // Crucially, do NOT consume islForceRecompute or advance the throttle
-    // timestamps here — otherwise a setting change that arrives while a
-    // compute is in flight is silently dropped, and (while paused, so the sim
-    // clock never re-triggers dueBySim) never gets picked up again.
-    // Leaving the flag set means the very next non-in-flight frame retries.
-    if (this.islComputeInFlight) return;
-    this.islComputeInFlight = true;
-    this.islForceRecompute = false;
-    this.islLastRecomputeSimMs = simMs;
-    this.islLastRecomputeRealMs = nowRealMs;
-
-    const worker = this.ensureIslWorker();
-
-    // Only re-send the settings payload when it actually changed identity
-    // — otherwise every recompute (up to 5/s) would structured-clone
-    // the full shellRanges/cost/linkModel payload for no reason.
-    if (
-      this.islLastConfiguredSettings !== settings ||
-      this.islLastConfiguredShellRanges !== this.params.islShellRanges
-    ) {
-      const configureRequest: IslRoutingWorkerConfigureRequest = {
-        id: 0,
-        type: "configure",
-        payload: buildIslWorkerSettingsPayload(settings, this.params.islShellRanges, endpointA, endpointB),
-      };
-      // Message order is preserved per worker, so this is guaranteed to be
-      // applied before the "compute" posted right below it.
-      worker.postMessage(configureRequest);
-      this.islLastConfiguredSettings = settings;
-      this.islLastConfiguredShellRanges = this.params.islShellRanges;
-    }
-
-    const requestId = ++this.islWorkerRequestId;
-    const computeRequest: IslRoutingWorkerComputeRequest = {
-      id: requestId,
-      type: "compute",
-      payload: {
-        simDateIso: simDate.toISOString(),
-        previousPathEdgeKeys: this.islPreviousPathEdgeKeys ?? undefined,
-      },
-    };
-    worker.postMessage(computeRequest);
-  }
-
-  /** Lazily creates and initializes the ISL routing worker. */
-  private ensureIslWorker(): Worker {
-    if (this.islWorker) return this.islWorker;
-    const worker = new Worker(new URL("../workers/islRoutingWorker.ts", import.meta.url), {
-      type: "module",
-    });
-    worker.addEventListener("message", this.handleIslWorkerMessage);
-    const initRequest: IslRoutingWorkerInitRequest = {
-      id: 0,
-      type: "init",
-      payload: { satellites: this.params.satellites },
-    };
-    worker.postMessage(initRequest);
-    this.islWorker = worker;
-    return worker;
-  }
-
-  private handleIslWorkerMessage = (event: MessageEvent<IslRoutingWorkerResponse>) => {
-    const message = event.data;
-    if (message.type === "ack" || message.type === "sweepResult") return; // the scene only issues "compute" requests
-
-    if (message.id !== this.islWorkerRequestId) return; // superseded by a later request
-    this.islComputeInFlight = false;
-
-    if (message.type === "error") {
-      console.error("ISL routing worker error:", message.message);
-      this.params.onIslError?.(message.message);
-      return;
-    }
-    this.params.onIslError?.(null);
-
-    const result = message.payload.result;
-    if (result.reachable) {
-      this.islPreviousPathEdgeKeys = pathEdgeKeys(result.edges);
-    }
-    this.islLastResult = result;
-    this.params.onIslResult?.(result);
-    this.applyIslPathToScene(result);
-  };
-
-  /**
-   * Grow the ISL path LineSegments buffers to fit `requiredSegments`, doubling
-   * capacity as needed — a fixed cap that silently clamped longer paths
-   * would misrender them, so the buffer grows instead.
-   * The replaced attribute's GPU buffer is reclaimed lazily by the renderer's
-   * WeakMap-keyed attribute cache once the old BufferAttribute is
-   * unreferenced; not disposed eagerly here since three.js does not expose a
-   * public per-attribute deallocation call. Bounded and rare in practice
-   * (default settings keep paths well under 64 hops; a realistic re-grow
-   * happens at most a handful of times per scene lifetime).
-   */
-  private ensureIslPathCapacity(requiredSegments: number) {
-    if (requiredSegments <= this.islPathCapacitySegments) return;
-    let capacity = this.islPathCapacitySegments;
-    while (capacity < requiredSegments) capacity *= 2;
-    this.islPathCapacitySegments = capacity;
-
-    const maxVertices = capacity * 2;
-    this.islPathPosAttr = new THREE.BufferAttribute(new Float32Array(maxVertices * 3), 3);
-    this.islPathColorAttr = new THREE.BufferAttribute(new Float32Array(maxVertices * 3), 3);
-    this.islPathGeometry.setAttribute("position", this.islPathPosAttr);
-    this.islPathGeometry.setAttribute("color", this.islPathColorAttr);
-    // The new color attribute starts zeroed — force a full rewrite.
-    this.islColorsDirty = true;
-  }
-
-  private applyIslPathToScene(result: IslPathResult | null) {
-    if (!result || !result.reachable || result.edges.length === 0) {
-      this.islPathLines.visible = false;
-      this.islPathGeometry.setDrawRange(0, 0);
-      this.islColorsAppliedFor = null;
-      return;
-    }
-
-    const segments = result.edges.length;
-    this.ensureIslPathCapacity(segments);
-
-    // Positions move every frame even when the edge list hasn't changed, so
-    // they're always rewritten. Colors only depend on each edge's kind and
-    // the two color settings, so re-writing (and re-uploading to the GPU)
-    // every frame is wasted work outside of an actual new result or color
-    // change — at most ~5/s, not 60/s.
-    const rewriteColors = this.islColorsAppliedFor !== result || this.islColorsDirty;
-
-    for (let s = 0; s < segments; s++) {
-      const edge = result.edges[s];
-      const fromPos = this.islNodeScenePosition(edge.fromNodeId, this.islScratchFrom);
-      const toPos = this.islNodeScenePosition(edge.toNodeId, this.islScratchTo);
-      const v0 = s * 2;
-      const v1 = v0 + 1;
-      const c = this.renderOrigin;
-      this.islPathPosAttr.setXYZ(v0, fromPos.x - c.x, fromPos.y - c.y, fromPos.z - c.z);
-      this.islPathPosAttr.setXYZ(v1, toPos.x - c.x, toPos.y - c.y, toPos.z - c.z);
-      if (rewriteColors) {
-        const color = edge.kind === "isl" ? this.islIslColor : this.islGslColor;
-        this.islPathColorAttr.setXYZ(v0, color.r, color.g, color.b);
-        this.islPathColorAttr.setXYZ(v1, color.r, color.g, color.b);
-      }
-    }
-    this.islPathPosAttr.needsUpdate = true;
-    if (rewriteColors) {
-      this.islPathColorAttr.needsUpdate = true;
-      this.islColorsAppliedFor = result;
-      this.islColorsDirty = false;
-    }
-    this.islPathGeometry.setDrawRange(0, segments * 2);
-    this.islPathLines.visible = true;
-  }
 
   /** Insets (px) currently applied via the camera view offset. */
   private viewInset = { left: 0, bottom: 0, top: 0 };
@@ -2634,12 +2138,8 @@ export default class SatelliteScene {
 
     this.stationMeshes.forEach((m, idx) => {
       const p = gsEcis[idx];
-      const stationPosition = new THREE.Vector3(
-        p.x / EARTH_RADIUS_EQUATOR_KM,
-        p.z / EARTH_RADIUS_POLAR_KM,
-        -p.y / EARTH_RADIUS_EQUATOR_KM,
-      );
-      m.position.copy(stationPosition);
+      const stationPosition = toScene(p.x, p.y, p.z, m.position);
+
       const coneMesh = this.stationConeMeshes[idx];
       if (coneMesh) {
         if (this.params.showGroundStationCones) {
@@ -2665,11 +2165,6 @@ export default class SatelliteScene {
       this.params.stationInfoRef.current.style.top = `${y}px`;
     }
 
-    const gsScene = gsEcis.map((p) => new THREE.Vector3(
-      p.x / EARTH_RADIUS_EQUATOR_KM,
-      p.z / EARTH_RADIUS_POLAR_KM,
-      -p.y / EARTH_RADIUS_EQUATOR_KM,
-    ));
     this.linkCount = 0;
     this.fovConeCount = 0;
     this.fovMissCount = 0;
@@ -2683,11 +2178,7 @@ export default class SatelliteScene {
       const pv = propagateAtJulianDate(rec, julianDate);
       if (pv?.position) {
         const { x, y, z } = pv.position;
-        satPosition.set(
-          x / EARTH_RADIUS_EQUATOR_KM,
-          z / EARTH_RADIUS_POLAR_KM,
-          -y / EARTH_RADIUS_EQUATOR_KM,
-        );
+        toScene(x, y, z, satPosition);
         this.satPosAttr.setXYZ(i, satPosition.x, satPosition.y, satPosition.z);
         this.satEciPositions[i].x = x;
         this.satEciPositions[i].y = y;
@@ -2713,7 +2204,7 @@ export default class SatelliteScene {
           // Visibility is determined solely by elevation angle to support satellites at any altitude
           if (look.elevation > minElevationRads[gi]) {
             anyVisible = true;
-            this.pushLink(gsScene[gi], satPosition);
+            this.pushLink(this.stationMeshes[gi].position, satPosition);
           }
         }
         if (this.selectedIndex === i) {
@@ -2743,7 +2234,7 @@ export default class SatelliteScene {
       const stations = this.massStations(gmst, gsEcis);
       this.renderer.getDrawingBufferSize(this.drawingBufferSize);
       const pointScale = this.drawingBufferSize.y / 2;
-      if (this.massLayer) this.updateMassLayer(simMs, stations, pointScale, gsScene, sinHalfAngle, cosHalfAngle);
+      if (this.massLayer) this.updateMassLayer(simMs, stations, pointScale, sinHalfAngle, cosHalfAngle);
       this.catalogLayer?.update(simMs, stations, pointScale);
     }
 
@@ -2754,11 +2245,7 @@ export default class SatelliteScene {
     if (selected !== null && (this.massLayer || selected >= this.satCount)) {
       const st = this.propagateIndex(selected, simDate);
       if (st) {
-        satPosition.set(
-          st.position.x / EARTH_RADIUS_EQUATOR_KM,
-          st.position.z / EARTH_RADIUS_POLAR_KM,
-          -st.position.y / EARTH_RADIUS_EQUATOR_KM,
-        );
+        toScene(st.position.x, st.position.y, st.position.z, satPosition);
         this.cacheSelectedState(satPosition, st.velocity);
         hasSelectedSat = true;
         hasSelectedVelocity = !!st.velocity;
@@ -2788,8 +2275,8 @@ export default class SatelliteScene {
       this.groundGeometry.computeBoundingSphere();
     }
 
-    this.updateGroundTrack(gmst);
-    this.updateIslMarkersAndPath(simDate, gmst, nowReal);
+    this.groundTrack?.update(simDate, gmst);
+    this.isl.update(simDate, gmst, nowReal);
 
     if (this.params.timeRef.current) this.params.timeRef.current.textContent = this.formatTime(simDate);
 
@@ -3268,8 +2755,8 @@ export default class SatelliteScene {
     this.rideSatEciPos.x = p.x; this.rideSatEciPos.y = p.y; this.rideSatEciPos.z = p.z;
     this.rideSatEciVel.x = v.x; this.rideSatEciVel.y = v.y; this.rideSatEciVel.z = v.z;
     // Same mapping as the drawn point (x/Re, z/Rp, −y/Re); velocity in scene units per second.
-    this.rideSatWorld.set(p.x / EARTH_RADIUS_EQUATOR_KM, p.z / EARTH_RADIUS_POLAR_KM, -p.y / EARTH_RADIUS_EQUATOR_KM);
-    this.rideSatWorldVel.set(v.x / EARTH_RADIUS_EQUATOR_KM, v.z / EARTH_RADIUS_POLAR_KM, -v.y / EARTH_RADIUS_EQUATOR_KM);
+    toScene(p.x, p.y, p.z, this.rideSatWorld);
+    toScene(v.x, v.y, v.z, this.rideSatWorldVel);
     this.rideSatValid = true;
     return true;
   }
@@ -3664,7 +3151,6 @@ export default class SatelliteScene {
     simMs: number,
     stations: MassStation[],
     pointScale: number,
-    gsScene: THREE.Vector3[],
     sinHalfAngle: number,
     cosHalfAngle: number,
   ) {
@@ -3680,12 +3166,8 @@ export default class SatelliteScene {
       const s = pairs[k + 1];
       const st = layer.stateAt(i, simMs);
       if (!stationSeesPoint(stations[s], st.position.x, st.position.y, st.position.z)) continue;
-      satPosition.set(
-        st.position.x / EARTH_RADIUS_EQUATOR_KM,
-        st.position.z / EARTH_RADIUS_POLAR_KM,
-        -st.position.y / EARTH_RADIUS_EQUATOR_KM,
-      );
-      this.pushLink(gsScene[s], satPosition);
+      toScene(st.position.x, st.position.y, st.position.z, satPosition);
+      this.pushLink(this.stationMeshes[s].position, satPosition);
       if (conesOn && i !== lastSat) this.pushFovCone(i, st.position, st.velocity, satPosition, sinHalfAngle, cosHalfAngle);
       lastSat = i;
     }
@@ -3857,8 +3339,7 @@ export default class SatelliteScene {
       this.animationFrameId = null;
     }
 
-    this.islWorker?.removeEventListener("message", this.handleIslWorkerMessage);
-    this.islWorker?.terminate();
+    this.isl.dispose();
 
     this.disposeFns.forEach((fn) => fn());
     
@@ -3880,8 +3361,6 @@ export default class SatelliteScene {
     this.massLayer?.dispose();
     this.catalogLayer?.dispose();
     this.catalogLayer = null;
-    this.islPathGeometry.dispose();
-    this.islEndpointGeo.dispose();
 
     // Dispose all materials
     this.satMaterial.dispose();
@@ -3894,9 +3373,7 @@ export default class SatelliteScene {
     this.fovMissMaterial.dispose();
     this.fovMissBoresightMaterial.dispose();
     this.linkMaterial.dispose();
-    this.islPathMaterial.dispose();
-    this.islEndpointMatA.dispose();
-    this.islEndpointMatB.dispose();
+
     
     // Dispose earth mesh
     this.earthResourceDisposers.forEach((dispose) => dispose());
@@ -3919,7 +3396,7 @@ export default class SatelliteScene {
       this.scene.remove(this.closeUpOrbit);
       this.closeUpOrbit = null;
     }
-    this.clearGroundTrack();
+    this.groundTrack?.dispose();
     
     // Dispose KML renderer
     this.kmlRenderer.dispose();

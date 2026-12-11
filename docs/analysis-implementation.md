@@ -39,7 +39,7 @@
 | 測地座標（緯度・経度・高度） | `satellite.eciToGeodetic(eci, gmst)` | 直下点、地上軌跡 |
 | Look angles（方位・仰角・スラントレンジ） | `satellite.ecfToLookAngles(observer, satEcf)` | 可視性判定、リンク幾何 |
 | LVLH | `src/lib/orbitalCoordinates.ts` | センサ指向（オフナディア円錐） |
-| 描画（Three.js）座標 | `src/lib/visualization.ts` | 可視化専用 |
+| 描画（Three.js）座標 | `src/lib/sceneCoordinates.ts`, `src/lib/visualization.ts` | 可視化専用 |
 
 `gmst = satellite.gstime(date)` を各時刻で 1 回だけ求め、その時刻の全衛星に使い回す（`visibility.ts`, `isl/propagate.ts`, `constellationDesign/verify.ts` はいずれもこの規律に従う）。
 
@@ -620,23 +620,24 @@ ISL の `gridPattern` トポロジと、シェル別リンクモデルの解決�
 | CLI | `src/cli/main.ts`（`bun run cli` / `bun run build:cli`） | `analyzeLinkDuty` のみ。`--format json\|csv`, `--summary-only`, `--duration-hours`, `--step-seconds` |
 | データ生成 | `scripts/generate-satellites.ts`（`predev` / `prebuild`） | `public/*.toml` → `src/lib/satellites.generated.ts` |
 
-Worker 越しに渡すものはすべて structured-clone 可能なプレーンデータ（`*.types.ts` に契約を分離）。`constellationDesign` 系と `isl` 系は **Three.js / React / DOM に依存しない**ことを設計制約として守っている（`coverageGeometry.ts` が `SPEED_OF_LIGHT_KM_PER_SEC` をあえて再宣言しているのはこのため）。
+Worker 越しに渡すものはすべて structured-clone 可能なプレーンデータ（`*.types.ts` に契約を分離）。`constellationDesign` 系と `isl` 系は **Three.js / React / DOM に依存しない**ことを設計制約として守っている。共有定数と平均運動の変換は依存のない `orbitalPhysics.ts` に置き、衛星間リンクの描画と Worker の管理は `islLayer.ts` が担う。
 
 ---
 
 ## 13. 既定値・物理定数一覧
 
-### 13.1 物理定数（ファイルごとに独立宣言されている）
+### 13.1 物理定数
 
 | 定数 | 値 | 宣言箇所 |
 | --- | --- | --- |
-| GM | 398600.4418 km^3/s^2 | `satellites.ts`, `astronomy.ts`, `satelliteEditorSerializer.ts`, `constellationPatterns/orbit.ts`, `constellationDesign/geometry.ts` |
-| GM | 3.986004418e14 m^3/s^2 | `perturbation.ts`, `orbitMaintenanceAnalysis.ts` |
-| 赤道半径 | 6378.137 km | `astronomy.ts`, `satelliteDerivedInfo.ts`, `isl/geometry.ts`, `coverageKernel.ts`, `visualization.ts` |
-| 極半径 | 6356.7523142 km | `astronomy.ts`, `visualization.ts` |
+| GM | 398600.4418 km^3/s^2 | `orbitalPhysics.ts` |
+| GM | 3.986004418e14 m^3/s^2 | `orbitalPhysics.ts` |
+| 赤道半径 | 6378.137 km | `orbitalPhysics.ts` |
+| 極半径 | 6356.7523142 km | `orbitalPhysics.ts` |
+| GM（軌道計算機） | 398600.4415 km^3/s^2 | `orbitalCalculator/core.ts` |
 | 扁平率 | 1/298.257223563 | `coverageKernel.ts` |
-| 光速 | 299792.458 km/s | `linkGeometry.ts`, `isl/cost.ts`, `coverageGeometry.ts`（意図的に 3 箇所で再宣言） |
-| 地球自転角速度 | 7.29211514670698e-5 rad/s | `linkGeometry.ts`, `constellationDesign/screen.ts` |
+| 光速 | 299792.458 km/s | `orbitalPhysics.ts` |
+| 地球自転角速度 | 7.29211514670698e-5 rad/s | `orbitalPhysics.ts` |
 | 地球自転角速度 | 7.2921150e-5 rad/s | `astronomy.ts`（GEO 半径の導出用。上とわずかに異なる） |
 | J2 / J3 | 1.08263e-3 / -2.532e-6 | `perturbation.ts` |
 | 黄道傾斜角 | 23.4393 deg | `astronomy.ts` |

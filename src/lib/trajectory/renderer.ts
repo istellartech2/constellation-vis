@@ -35,6 +35,7 @@
  * against the model while following a vehicle.
  */
 
+import { EARTH_RADIUS_EQUATOR_M as SCENE_UNIT_M, EARTH_RADIUS_EQUATOR_KM, EARTH_RADIUS_POLAR_KM } from "../orbitalPhysics";
 import * as THREE from "three";
 import { Line2 } from "three/examples/jsm/lines/Line2.js";
 import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
@@ -54,12 +55,8 @@ import {
   type TrajectoryModelTemplate,
 } from "./models";
 import { llaToEcef } from "./parse";
+import { toScene } from "../sceneCoordinates";
 import type { BodyQuaternion, TrajectoryLandmark, TrajectoryTrack } from "./types";
-
-const EARTH_RADIUS_EQUATOR_KM = 6378.137;
-const EARTH_RADIUS_POLAR_KM = 6356.7523142;
-/** Scene unit (one equatorial Earth radius) in metres. */
-const SCENE_UNIT_M = 6378137;
 
 // Tracks are stored in an "overlay-local" frame, ECEF mapped as (x/Re, z/Rp,
 // -y/Re), which turns the WGS84 ellipsoid into the unit sphere, so scaling a
@@ -173,11 +170,6 @@ export function inertialTrailPoint(p: THREE.Vector3, pointS: number, nowS: numbe
   const c = Math.cos(a);
   const sn = Math.sin(a);
   return out.set(c * p.x + sn * p.z, p.y, -sn * p.x + c * p.z);
-}
-
-/** ECEF km → scene local (Earth-fixed group) coordinates (unlifted; see the group scale). */
-export function ecefToTrajectoryScene(x: number, y: number, z: number, out: THREE.Vector3): THREE.Vector3 {
-  return out.set(x / EARTH_RADIUS_EQUATOR_KM, z / EARTH_RADIUS_POLAR_KM, -y / EARTH_RADIUS_EQUATOR_KM);
 }
 
 let roundSpriteTexture: THREE.Texture | null = null;
@@ -1140,7 +1132,7 @@ export class TrajectoryRenderer {
    */
   private interpolate(entry: TrackEntry, k: number, t: number, out: THREE.Vector3): THREE.Vector3 {
     if (trajectoryEcefAt(entry.track, t, scratchTipEcef)) {
-      return ecefToTrajectoryScene(scratchTipEcef[0], scratchTipEcef[1], scratchTipEcef[2], out);
+      return toScene(scratchTipEcef[0], scratchTipEcef[1], scratchTipEcef[2], out);
     }
     const times = entry.timesMs;
     const p = entry.scenePositions;
@@ -1520,7 +1512,7 @@ export class TrajectoryRenderer {
     const scenePositions = new Float64Array(n * 3);
     const v = this.tmp;
     for (let i = 0; i < n; i++) {
-      ecefToTrajectoryScene(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2], v);
+      toScene(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2], v);
       scenePositions[i * 3] = v.x;
       scenePositions[i * 3 + 1] = v.y;
       scenePositions[i * 3 + 2] = v.z;
@@ -1764,10 +1756,10 @@ export class TrajectoryRenderer {
     const altKm = landmark.altKm ?? 0;
     if (![landmark.latDeg, landmark.lonDeg, altKm].every(Number.isFinite)) return null;
     const e = llaToEcef(landmark.latDeg, landmark.lonDeg, altKm);
-    const position = ecefToTrajectoryScene(e.x, e.y, e.z, new THREE.Vector3());
+    const position = toScene(e.x, e.y, e.z, new THREE.Vector3());
     const topKm = altKm + (landmark.model ? (trajectoryModelLengthM(landmark.model) ?? 0) / 1000 : 0);
     const t = llaToEcef(landmark.latDeg, landmark.lonDeg, topKm);
-    const labelPosition = ecefToTrajectoryScene(t.x, t.y, t.z, new THREE.Vector3());
+    const labelPosition = toScene(t.x, t.y, t.z, new THREE.Vector3());
     const color = new THREE.Color(landmark.color ?? LANDMARK_DEFAULT_COLOR);
     const sprite = acquireRoundSprite();
     const geometry = new THREE.BufferGeometry();
