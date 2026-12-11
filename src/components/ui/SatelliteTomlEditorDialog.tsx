@@ -9,7 +9,7 @@ import AttitudeOverrideFields from "./AttitudeOverrideFields";
 import CollapsibleSubsection from "./CollapsibleSubsection";
 import { attitudeOverrideSummary } from "../../lib/attitude/resolve";
 import type { SatelliteAttitudeOverride } from "../../lib/attitude/types";
-import EditorDialogShell, { EditorDetailPane, EditorDialogFooter, EditorSplitBody } from "./EditorDialogShell";
+import EditorDialogShell, { EditorDetailPane, EditorSplitBody } from "./EditorDialogShell";
 import EditorItemList, { KindBadge, listAddButtonClass } from "./EditorItemList";
 import { LOCAL_SATNUM_MIN, nextLocalSatnum } from "../../lib/localSatnum";
 import {
@@ -138,11 +138,13 @@ export default function SatelliteTomlEditorDialog({ open, satText, stationNames 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const errors = useMemo(() => validateSatelliteEditorConfig(config).errors, [config]);
 
-  const [source, setSource] = useState({ open: false, satText });
+  const [source, setSource] = useState({ open: false, satText, initial: config });
   if (source.open !== open || source.satText !== satText) {
-    setSource({ open, satText });
-    if (open) {
+    if (!open) {
+      setSource({ open, satText, initial: config });
+    } else {
       const parsed = syncFormationRepresentations(parseSatelliteEditorConfig(satText));
+      setSource({ open, satText, initial: parsed });
       setConfig(parsed);
       setSelectedId(parsed.entries[0]?.id ?? null);
     }
@@ -259,7 +261,9 @@ export default function SatelliteTomlEditorDialog({ open, satText, stationNames 
       icon={<Satellite />}
       title="衛星"
       description="衛星を選んで軌道を編集します。新しく追加するには入力方式を選びます。"
-      footer={<EditorDialogFooter errors={errors.map((e) => e.message)} onCancel={onClose} onApply={handleSave} />}
+      initial={source.initial}
+      draft={config}
+      footer={{ errors: errors.map(e => e.message), onApply: handleSave }}
     >
       <EditorSplitBody
         list={

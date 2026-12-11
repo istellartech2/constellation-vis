@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { MapPin, Plus } from "lucide-react";
 import { Button } from "./button";
-import EditorDialogShell, { EditorDetailPane, EditorDialogFooter, EditorSplitBody } from "./EditorDialogShell";
+import EditorDialogShell, { EditorDetailPane, EditorSplitBody } from "./EditorDialogShell";
 import EditorItemList, { listAddButtonClass, listAddSelectClass } from "./EditorItemList";
 import GroundStationForm from "./GroundStationForm";
 import GroundStationMap from "./GroundStationMap";
@@ -40,17 +40,20 @@ export default function GroundStationEditorDialog({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const errors = useMemo(() => validateGroundStations(stations), [stations]);
 
-  const [source, setSource] = useState({ open: false, gsText });
+  const [source, setSource] = useState({ open: false, gsText, initial: stations });
   if (source.open !== open || source.gsText !== gsText) {
-    setSource({ open, gsText });
-    if (open) {
+    if (!open) {
+      setSource({ open, gsText, initial: stations });
+    } else {
       try {
         const parsed = parseGroundStationsConfig(gsText);
         const drafts = parsed.map(toDraft);
+        setSource({ open, gsText, initial: drafts });
         setStations(drafts);
         setSelectedId(drafts[0]?.id ?? null);
       } catch (err) {
         console.error("Failed to parse groundstations.toml:", err);
+        setSource({ open, gsText, initial: [] });
         setStations([]);
         setSelectedId(null);
       }
@@ -180,7 +183,9 @@ export default function GroundStationEditorDialog({
       icon={<MapPin />}
       title="地上局"
       description="地図で位置を指定するか、緯度と経度を入力します。最低仰角で衛星が見える範囲を調整します。"
-      footer={<EditorDialogFooter errors={errors.map((e) => e.message)} onCancel={onClose} onApply={handleApply} />}
+      initial={source.initial}
+      draft={stations}
+      footer={{ errors: errors.map(e => e.message), onApply: handleApply }}
     >
       <EditorSplitBody
         list={

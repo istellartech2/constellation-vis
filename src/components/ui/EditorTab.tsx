@@ -232,19 +232,7 @@ export default function EditorTab({
       )}
 
       <PanelSection title="開始時刻（UTC）" icon={<Clock />}>
-        <input
-          aria-label="開始時刻（UTC）"
-          type="datetime-local"
-          step="0.001"
-          value={startText}
-          onChange={(e) => onStartTextChange(e.target.value)}
-          className="w-full text-sm bg-sunken border border-line-strong text-fg rounded px-2 py-1 focus:border-brand focus:ring-1 focus:ring-brand/20 outline-none"
-        />
-        {Number.isFinite(Date.parse(startText + "Z")) && (
-          <p className="text-xs tabular-nums text-fg-muted">
-            日本時間 {new Date(startText + "Z").toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", hour12: false })}
-          </p>
-        )}
+        <StartTimeField value={startText} onChange={onStartTextChange} />
       </PanelSection>
       {pending ? (
         <div className="flex items-center gap-2 rounded-lg border border-brand/40 bg-brand-soft px-3 py-2" role="status">
@@ -312,6 +300,38 @@ export default function EditorTab({
         onApply={onApplyGsText}
         onClose={() => setGsEditorOpen(false)}
       />
+    </>
+  );
+}
+
+/** Partially entered dates stay local. Saving another editor must never commit an invalid epoch. */
+function StartTimeField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [incomplete, setIncomplete] = useState(false);
+  return (
+    <>
+      <input
+        aria-label="開始時刻（UTC）"
+        type="datetime-local"
+        step="0.001"
+        required
+        aria-invalid={incomplete}
+        value={incomplete ? "" : value}
+        onChange={event => {
+          const next = event.target.value;
+          const valid = Number.isFinite(Date.parse(next + "Z"));
+          setIncomplete(!valid);
+          if (valid) onChange(next);
+        }}
+        onBlur={() => setIncomplete(false)}
+        className="w-full rounded border border-line-strong bg-sunken px-2 py-1 text-sm text-fg"
+      />
+      {incomplete ? (
+        <p role="alert" className="text-xs text-warning">日時が未入力です。欄を離れると直前の日時に戻ります。</p>
+      ) : (
+        <p className="text-xs tabular-nums text-fg-muted">
+          日本時間 {new Date(value + "Z").toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", hour12: false })}
+        </p>
+      )}
     </>
   );
 }

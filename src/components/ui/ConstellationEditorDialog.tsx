@@ -2,7 +2,7 @@ import { useState, useMemo, useCallback } from "react";
 import { ChevronLeft, Layers, Plus, Wand2 } from "lucide-react";
 import { Button } from "./button";
 import { Label } from "./label";
-import EditorDialogShell, { EditorDetailPane, EditorDialogFooter, EditorSplitBody } from "./EditorDialogShell";
+import EditorDialogShell, { EditorDetailPane, EditorSplitBody } from "./EditorDialogShell";
 import EditorItemList, { listAddButtonClass } from "./EditorItemList";
 import PatternBadge from "./PatternBadge";
 import ConstellationTemplateMenu from "./ConstellationTemplateMenu";
@@ -78,11 +78,13 @@ export default function ConstellationEditorDialog({
   const [missionSession, setMissionSession] = useState(0);
 
   // Initialize config when dialog opens
-  const [source, setSource] = useState({ open: false, constText });
+  const [source, setSource] = useState({ open: false, constText, initial: config });
   if (source.open !== open || source.constText !== constText) {
-    setSource({ open, constText });
-    if (open) {
+    if (!open) {
+      setSource({ open, constText, initial: config });
+    } else {
       const parsed = parseConstellationConfig(constText);
+      setSource({ open, constText, initial: parsed });
       setConfig(parsed);
       setSelectedShellId(parsed.shells[0]?.id ?? null);
       setMode("shells");
@@ -241,9 +243,9 @@ export default function ConstellationEditorDialog({
           backToShells();
         }
       }}
-      footer={mode === "shells" && (
-        <EditorDialogFooter errors={blockingErrors.map((e) => e.message)} onCancel={onClose} onApply={handleApply} />
-      )}
+      initial={source.initial}
+      draft={config}
+      footer={mode === "shells" && { errors: blockingErrors.map(e => e.message), onApply: handleApply }}
     >
       {mode === "shells" && (
         <div className="flex flex-wrap items-center gap-2 px-1">

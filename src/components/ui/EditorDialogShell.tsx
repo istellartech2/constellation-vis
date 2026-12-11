@@ -1,10 +1,11 @@
-import type { ComponentProps, ReactNode } from "react";
+import NoticeDialog from "./NoticeDialog";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { AlertCircle, Check } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./dialog";
 import { Button } from "./button";
 import { cn } from "../../lib/utils";
 
-interface ShellProps {
+interface ShellProps<Draft> {
   open: boolean;
   onClose: () => void;
   icon: ReactNode;
@@ -15,19 +16,29 @@ interface ShellProps {
   onEscapeKeyDown?: ComponentProps<typeof DialogContent>["onEscapeKeyDown"];
   children: ReactNode;
   /** Omit to hide the footer (e.g. while a sub-view owns the dialog). */
-  footer?: ReactNode;
+  footer?: Pick<FooterProps, "errors" | "onApply"> | false;
+  initial: Draft;
+  draft: Draft;
 }
 
 /**
  * Frame shared by the satellite, constellation and ground station editors:
  * the same size, header, body and footer so the three read as one tool.
  */
-export default function EditorDialogShell({ open, onClose, icon, title, description, leading, onEscapeKeyDown, children, footer }: ShellProps) {
+export default function EditorDialogShell<Draft>({
+  open, onClose, icon, title, description, leading, onEscapeKeyDown, children, footer, initial, draft,
+}: ShellProps<Draft>) {
+  const [confirming, setConfirming] = useState(false);
+  function requestClose() {
+    // Compare only on dismissal, including edits the user has since reverted.
+    if (draft !== initial && JSON.stringify(draft) !== JSON.stringify(initial)) setConfirming(true);
+    else onClose();
+  }
+
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && requestClose()}>
       <DialogContent
         className="!w-[94vw] !max-w-7xl h-[90dvh] max-h-[90dvh] overflow-hidden max-md:overflow-hidden max-md:h-[100dvh] max-md:rounded-none max-md:border-0 flex flex-col gap-3 bg-surface-solid text-fg"
-        onInteractOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={onEscapeKeyDown}
       >
         <DialogHeader className="pr-10 text-left">
@@ -39,7 +50,10 @@ export default function EditorDialogShell({ open, onClose, icon, title, descript
           <DialogDescription className="text-left text-xs text-fg-muted max-md:sr-only">{description}</DialogDescription>
         </DialogHeader>
         {children}
-        {footer}
+        {footer && <EditorDialogFooter {...footer} onCancel={requestClose} />}
+        <NoticeDialog open={confirming} onClose={() => setConfirming(false)}
+          title="変更を破棄しますか？" description={`${title}の変更はまだ保存されていません。`}
+          initialFocus="cancel" confirmLabel="破棄して閉じる" destructive onConfirm={onClose} />
       </DialogContent>
     </Dialog>
   );
@@ -94,7 +108,7 @@ interface FooterProps {
 }
 
 /** Cancel / 「保存して 3D ビューに反映」 with the validation state on the left. */
-export function EditorDialogFooter({ errors, onCancel, onApply }: FooterProps) {
+function EditorDialogFooter({ errors, onCancel, onApply }: FooterProps) {
   const blocked = errors.length > 0;
   return (
     <DialogFooter className="shrink-0 border-t border-line pt-3 sm:items-center max-md:flex-row max-md:flex-wrap max-md:gap-2">
