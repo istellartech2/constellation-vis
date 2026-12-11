@@ -1,3 +1,4 @@
+import { EARTH_RADIUS_EQUATOR_KM, EARTH_RADIUS_POLAR_KM } from "./orbitalPhysics";
 import * as THREE from "three";
 import { j2AnglesAt, j2OrbitsFromCatalog, j2PeriodMinutes, j2StateAt, type J2Orbits } from "./j2Propagator";
 import { isFilingRow, type SatelliteCatalog } from "./satelliteCatalog";
@@ -34,8 +35,6 @@ export function isMassMode(satelliteCount: number): boolean {
   return satelliteCount > MASS_MODE_THRESHOLD;
 }
 
-const EARTH_RADIUS_EQUATOR_KM = 6378.137;
-const EARTH_RADIUS_POLAR_KM = 6356.7523142;
 /** Re-base angles when sim time drifts this far from the reference (float32 precision). */
 const REBASE_MS = 24 * 3600_000;
 /**

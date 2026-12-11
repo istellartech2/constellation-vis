@@ -12,6 +12,7 @@
  * gate applied to `foldAvailability` here is relaxed by
  * `SCREEN_THRESHOLD_MARGIN` (see `enumerate.ts`).
  */
+import { EARTH_ROTATION_RAD_PER_SEC } from "../orbitalPhysics";
 import {
   accumulateCoverage,
   createKernelSample,
@@ -24,8 +25,7 @@ import {
 import { candidateGeometry } from "./geometry";
 import type { CandidateParameters, ScreenMetrics } from "./types";
 
-/** Earth rotation rate, rad/s. Matches `linkGeometry.ts::EARTH_ROTATION_RAD_PER_SEC`. */
-export const EARTH_ROTATION_RAD_PER_SEC = 7.29211514670698e-5;
+export { EARTH_ROTATION_RAD_PER_SEC };
 
 const DEG = Math.PI / 180;
 

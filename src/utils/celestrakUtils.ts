@@ -1,9 +1,8 @@
+import { EARTH_MU_KM3_S2 as MU } from "../lib/orbitalPhysics";
 import type { SatelliteSpec } from "../lib/satellites";
 import { serializeFilingMetadata } from "../lib/filings/metadata";
 import { attitudeOverrideTomlLines } from "../lib/attitude/resolve";
 import { isLocalSatellite, nextLocalSatnum } from "../lib/localSatnum";
-
-const MU = 398600.4418; // km^3/s^2
 
 export interface CelestrakGroupNode {
   id: string;

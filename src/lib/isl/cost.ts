@@ -1,6 +1,8 @@
 /** Equivalent-delay [ms] cost model (§1.4): propagation delay + hop penalty + stability. */
 
-export const SPEED_OF_LIGHT_KM_PER_S = 299792.458;
+import { SPEED_OF_LIGHT_KM_PER_SEC as SPEED_OF_LIGHT_KM_PER_S } from "../orbitalPhysics";
+
+export { SPEED_OF_LIGHT_KM_PER_S };
 
 export function propagationDelayMs(distanceKm: number): number {
   return (distanceKm / SPEED_OF_LIGHT_KM_PER_S) * 1000;

@@ -3,8 +3,8 @@
  * Reference: docs/RGTorbit.md
  */
 
-const MU = 3.986004418e14; // Earth's gravitational parameter (m^3/s^2)
-const RE = 6378137.0; // Earth's equatorial radius (m)
+import { EARTH_MU_M3_S2 as MU, EARTH_RADIUS_EQUATOR_M as RE } from "./orbitalPhysics";
+
 const J2 = 1.08263e-3; // Second zonal harmonic coefficient
 const OMEGA_E = 7.2921150e-5; // Earth rotation rate (rad/s, sidereal)
 const DEG_TO_RAD = Math.PI / 180;

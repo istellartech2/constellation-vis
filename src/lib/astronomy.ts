@@ -1,3 +1,4 @@
+import { EARTH_RADIUS_EQUATOR_KM, EARTH_RADIUS_POLAR_KM, EARTH_MU_KM3_S2 } from "./orbitalPhysics";
 import * as THREE from "three";
 import { gstime, jday, radiansToDegrees, sunPos } from "satellite.js";
 import type { OrbitalElements } from "./satellites";
@@ -8,10 +9,8 @@ const DEG2RAD = Math.PI / 180;
 export const OBLIQUITY = 23.4393 * DEG2RAD;
 
 /** Ratio of Earth's polar to equatorial radius. */
-export const EARTH_FLATTENING = 6356.7523142 / 6378.137;
+export const EARTH_FLATTENING = EARTH_RADIUS_POLAR_KM / EARTH_RADIUS_EQUATOR_KM;
 
-/** Earth gravitational parameter (GM) in km^3/s^2. */
-const EARTH_MU_KM3_S2 = 398600.4418;
 /** Earth sidereal rotation rate in rad/s. */
 const EARTH_ROTATION_RATE_RAD_S = 7.2921150e-5;
 

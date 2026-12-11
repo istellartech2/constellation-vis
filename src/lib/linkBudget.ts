@@ -9,11 +9,12 @@
  *
  * 単位: 周波数 Hz（入力の一部は GHz）、距離 km、電力 W / dBW、利得 dBi、雑音温度 K。
  */
+import { SPEED_OF_LIGHT_M_S } from "./orbitalPhysics";
 import * as satellite from "satellite.js";
 import type { GroundStation } from "./groundStations";
 import { computeOffNadirAngleRad, passesVisibilityCriteria } from "./visibility";
 
-export const SPEED_OF_LIGHT_M_S = 299_792_458;
+export { SPEED_OF_LIGHT_M_S };
 export const BOLTZMANN_J_K = 1.380649e-23;
 /** 大気損失（ガス・降雨）を評価する最低仰角。OEL の P.618 実装の下限に合わせる。 */
 export const ATMOSPHERE_MIN_ELEVATION_DEG = 5;

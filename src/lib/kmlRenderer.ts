@@ -2,15 +2,13 @@
  * KML geometry renderer for Three.js
  */
 
+import { EARTH_RADIUS_EQUATOR_KM, EARTH_RADIUS_POLAR_KM } from "./orbitalPhysics";
 import * as THREE from "three";
 import * as satellite from "satellite.js";
 import { Line2 } from "three/examples/jsm/lines/Line2.js";
 import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import type { KMLDocument, KMLGeometry, KMLCoordinate, KMLStyle } from "./kml";
-
-const EARTH_RADIUS_EQUATOR_KM = 6378.137;
-const EARTH_RADIUS_POLAR_KM = 6356.7523142;
 
 // Lines drawn exactly on the surface (altitude 0) share the same radius as the
 // Earth mesh and z-fight with it, which makes them render as broken dashes.

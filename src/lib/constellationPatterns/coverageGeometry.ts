@@ -10,16 +10,11 @@
  * equations (1), (5), (6), (7).
  */
 
+import { SPEED_OF_LIGHT_KM_PER_SEC } from "../orbitalPhysics";
 import { EARTH_RADIUS_KM, MU_KM3_S2 } from "./orbit";
 import type { ShellWarning, StreetsOfCoverageDesign } from "./types";
 
-/**
- * Same value as `linkGeometry.ts::SPEED_OF_LIGHT_KM_PER_SEC`, redeclared here
- * on purpose: `linkGeometry` pulls in `visibility.ts`, which imports Three.js,
- * and this module sits on the TOML parsing path used by Workers, the CLI and
- * `scripts/generate-satellites.ts`. Keep the two literals in sync.
- */
-export const SPEED_OF_LIGHT_KM_PER_SEC = 299_792.458;
+export { SPEED_OF_LIGHT_KM_PER_SEC };
 
 export { EARTH_RADIUS_KM };
 

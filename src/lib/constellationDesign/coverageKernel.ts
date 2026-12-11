@@ -15,8 +15,9 @@
  * against grid rows it could possibly cover.
  */
 
-/** WGS-84 equatorial radius, km. Matches `isl/geometry.ts::EARTH_RADIUS_EQUATOR_KM`. */
-export const WGS84_A_KM = 6378.137;
+import { EARTH_RADIUS_EQUATOR_KM as WGS84_A_KM } from "../orbitalPhysics";
+
+export { WGS84_A_KM };
 const WGS84_F = 1 / 298.257223563;
 const WGS84_E2 = 2 * WGS84_F - WGS84_F * WGS84_F;
 

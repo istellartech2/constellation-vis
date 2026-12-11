@@ -1,3 +1,4 @@
+import { EARTH_RADIUS_EQUATOR_KM, meanMotionRevDay } from "./orbitalPhysics";
 import type { SatelliteAttitudeOverride } from "./attitude/types";
 import * as satellite from "satellite.js";
 
@@ -66,9 +67,7 @@ function formatTleEpoch(date: Date): string {
 
 /** Create a minimal TLE representation from orbital elements. */
 function elementsToTle(el: OrbitalElements): [string, string] {
-  const mu = 398600.4418; // Earth gravitational parameter km^3/s^2
-  const nRad = Math.sqrt(mu / Math.pow(el.semiMajorAxisKm, 3));
-  const meanMotion = (nRad * 86400) / (2 * Math.PI); // rev/day
+  const meanMotion = meanMotionRevDay(el.semiMajorAxisKm);
 
   const satnum = el.satnum.toString().padStart(5, "0");
   const epoch = formatTleEpoch(el.epoch);
@@ -96,7 +95,7 @@ export function toSatrec(spec: SatelliteSpec): satellite.SatRec {
   // for existing scenarios, but initialize larger catalog IDs through OMM.
   if (spec.elements.satnum > 99999) {
     const el = spec.elements;
-    const meanMotion = (Math.sqrt(398600.4418 / el.semiMajorAxisKm ** 3) * 86400) / (2 * Math.PI);
+    const meanMotion = meanMotionRevDay(el.semiMajorAxisKm);
     return satellite.json2satrec({
       OBJECT_NAME: spec.meta?.objectName ?? "",
       OBJECT_ID: spec.meta?.objectId ?? "",
@@ -119,6 +118,21 @@ export function toSatrec(spec: SatelliteSpec): satellite.SatRec {
   }
   const [l1, l2] = elementsToTle(spec.elements);
   return satellite.twoline2satrec(l1, l2);
+}
+
+/** Preserve the entered elements, including precision that would be lost in a TLE round trip. */
+export function satelliteElements(spec: SatelliteSpec): Omit<OrbitalElements, "epoch"> {
+  if (spec.type === "elements") return spec.elements;
+  const rec = toSatrec(spec);
+  return {
+    satnum: Number(rec.satnum),
+    semiMajorAxisKm: rec.a * EARTH_RADIUS_EQUATOR_KM,
+    eccentricity: rec.ecco,
+    inclinationDeg: satellite.radiansToDegrees(rec.inclo),
+    raanDeg: satellite.radiansToDegrees(rec.nodeo),
+    argPerigeeDeg: satellite.radiansToDegrees(rec.argpo),
+    meanAnomalyDeg: satellite.radiansToDegrees(rec.mo),
+  };
 }
 
 /** List of satellites used by the demo. */

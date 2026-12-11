@@ -1,4 +1,5 @@
 /** Geometric predicates for ISL/GSL edge existence. Pure math — no Three.js dependency. */
+import { EARTH_RADIUS_EQUATOR_KM } from "../orbitalPhysics";
 import * as satellite from "satellite.js";
 
 export interface Vec3 {
@@ -8,7 +9,7 @@ export interface Vec3 {
 }
 
 /** Equatorial Earth radius in km (used as a safe-side bound for line-of-sight tests). */
-export const EARTH_RADIUS_EQUATOR_KM = 6378.137;
+export { EARTH_RADIUS_EQUATOR_KM };
 
 export function linkDistanceKm(a: Vec3, b: Vec3): number {
   return Math.sqrt(linkDistanceSqKm2(a, b));

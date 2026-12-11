@@ -1,11 +1,10 @@
 /** Shell-level orbit shape helpers shared by every pattern. */
 
+import { EARTH_RADIUS_EQUATOR_KM as EARTH_RADIUS_KM, EARTH_MU_KM3_S2 as MU_KM3_S2 } from "../orbitalPhysics";
 import { numberField } from "./fields";
 import type { PatternShellInput, ShellOrbit } from "./types";
 
-export const EARTH_RADIUS_KM = 6378.137;
-/** Earth gravitational parameter, km^3/s^2 (matches `satellites.ts`). */
-export const MU_KM3_S2 = 398600.4418;
+export { EARTH_RADIUS_KM, MU_KM3_S2 };
 
 /**
  * Semi-major axis from the stored apogee altitude.

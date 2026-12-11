@@ -15,12 +15,12 @@
  *
  * which equals the Walker convention `u0 = 2π·j/S + 2π·F·p/T` for `T = P·S`.
  */
+import { EARTH_MU_KM3_S2 as MU_KM3_S2 } from "../orbitalPhysics";
 import type { OrbitalElements, SatelliteSpec } from "../satellites";
 import type { CandidateParameters } from "./types";
 import { WGS84_A_KM } from "./coverageKernel";
 
-/** Earth gravitational parameter, km³/s². Matches `satellites.ts::elementsToTle`. */
-export const MU_KM3_S2 = 398600.4418;
+export { MU_KM3_S2 };
 
 export interface CandidateGeometry {
   /** RAAN of every satellite, degrees, plane-major order. */

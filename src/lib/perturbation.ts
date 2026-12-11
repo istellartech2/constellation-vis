@@ -3,9 +3,9 @@
  * Reference: docs/perturbation.md
  */
 
+import { EARTH_MU_M3_S2 as MU, EARTH_RADIUS_EQUATOR_M as RE } from "./orbitalPhysics";
+
 // Physical constants
-const MU = 3.986004418e14; // Earth's gravitational parameter (m³/s²)
-const RE = 6378137.0; // Earth's equatorial radius (m)
 const J2 = 1.08263e-3; // Second zonal harmonic coefficient
 const J3 = -2.532e-6; // Third zonal harmonic coefficient
 

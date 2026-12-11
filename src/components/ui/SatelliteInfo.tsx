@@ -1,6 +1,5 @@
 import katex from "katex";
 import "katex/dist/katex.min.css";
-import type { SatelliteSpec } from "../../lib/satellites";
 import { catalogSpecAt, type SatelliteCatalog } from "../../lib/satelliteCatalog";
 import * as satellite from "satellite.js";
 import {
@@ -16,7 +15,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { ChevronDown, X } from "lucide-react";
 import type { SatelliteCameraMode } from "../../lib/visualization";
-import { toSatrec } from "../../lib/satellites";
+import { satelliteElements, toSatrec, type SatelliteSpec } from "../../lib/satellites";
 import { sunVectorECI } from "../../lib/astronomy";
 import type { GroundStation } from "../../lib/groundStations";
 import {
@@ -117,8 +116,6 @@ function sunSummary(a: AttitudeReadout): string {
   if (!a.sunlit) return "日陰";
   return `日照 · パネル入射角 ${incidenceText(a)}`;
 }
-
-const EARTH_RADIUS_KM = 6378.137;
 
 interface Props {
   satellites: SatelliteSpec[];
@@ -238,21 +235,7 @@ export default function SatelliteInfo({
   if (layerName && !spec.meta?.objectName) spec = { ...spec, meta: { ...spec.meta, objectName: layerName } };
 
   const meta = spec.meta;
-  const e = (() => {
-    if (spec.type === "elements") {
-      return spec.elements;
-    }
-    const rec = satellite.twoline2satrec(spec.lines[0], spec.lines[1]);
-    return {
-      satnum: Number(rec.satnum),
-      semiMajorAxisKm: rec.a * EARTH_RADIUS_KM,
-      eccentricity: rec.ecco,
-      inclinationDeg: satellite.radiansToDegrees(rec.inclo),
-      raanDeg: satellite.radiansToDegrees(rec.nodeo),
-      argPerigeeDeg: satellite.radiansToDegrees(rec.argpo),
-      meanAnomalyDeg: satellite.radiansToDegrees(rec.mo),
-    };
-  })();
+  const e = satelliteElements(spec);
 
   const derived = getSatelliteDerivedInfo(spec, simTime);
   // Attitude applies to editor satellites only (display layers have none).

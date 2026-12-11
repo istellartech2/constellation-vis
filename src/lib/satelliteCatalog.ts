@@ -1,3 +1,4 @@
+import { EARTH_MU_KM3_S2, meanMotionRevDay } from "./orbitalPhysics";
 import * as satellite from "satellite.js";
 import type { SatelliteMetadata, SatelliteSpec } from "./satellites";
 
@@ -33,8 +34,6 @@ export interface SatelliteCatalog {
   names: string[];
 }
 
-/** μ used by `elementsToTle` in `satellites.ts`; kept identical so specs round-trip. */
-const SPEC_MU_KM3_S2 = 398600.4418;
 const TWO_PI = Math.PI * 2;
 const DEG = Math.PI / 180;
 
@@ -171,11 +170,10 @@ export function catalogFromSpecs(specs: SatelliteSpec[]): SatelliteCatalog {
       return;
     }
     const el = spec.elements;
-    const nRadS = Math.sqrt(SPEC_MU_KM3_S2 / el.semiMajorAxisKm ** 3);
     setCatalogRow(cat, i, {
       satnum: el.satnum,
       epochMs: el.epoch.getTime(),
-      meanMotionRevDay: (nRadS * 86400) / TWO_PI,
+      meanMotionRevDay: meanMotionRevDay(el.semiMajorAxisKm),
       eccentricity: el.eccentricity,
       inclinationDeg: el.inclinationDeg,
       raanDeg: el.raanDeg,
@@ -233,7 +231,7 @@ export function catalogSpecAt(cat: SatelliteCatalog, i: number): SatelliteSpec {
     elements: {
       satnum: cat.satnum[i],
       epoch: new Date(cat.epochMs[i]),
-      semiMajorAxisKm: Math.cbrt(SPEC_MU_KM3_S2 / (nRadS * nRadS)),
+      semiMajorAxisKm: Math.cbrt(EARTH_MU_KM3_S2 / (nRadS * nRadS)),
       eccentricity: cat.eccentricity[i],
       inclinationDeg: cat.inclination[i] / DEG,
       raanDeg: cat.raan[i] / DEG,

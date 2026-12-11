@@ -1,10 +1,10 @@
+import { SPEED_OF_LIGHT_KM_PER_SEC, EARTH_ROTATION_RAD_PER_SEC } from "./orbitalPhysics";
 import * as satellite from "satellite.js";
 import type { GroundStation } from "./groundStations";
 import type { VisibilityCriteria } from "./visibility";
 import { passesVisibilityCriteria } from "./visibility";
 
-export const SPEED_OF_LIGHT_KM_PER_SEC = 299_792.458;
-const EARTH_ROTATION_RAD_PER_SEC = 7.29211514670698e-5;
+export { SPEED_OF_LIGHT_KM_PER_SEC };
 
 export type LinkKind = "service" | "feeder";
 

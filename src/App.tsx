@@ -1,3 +1,4 @@
+import { EARTH_RADIUS_EQUATOR_KM } from "./lib/orbitalPhysics";
 import { libraryModelName, resolveSatelliteModel, useModelLibrary } from "./lib/modelLibrary/useModelLibrary";
 import { MODEL_SECTION_ANCHOR } from "./lib/modelLibrary/types";
 import type { RemoteDisplaySettings } from "./lib/remoteDisplay";
@@ -50,7 +51,6 @@ import {
  */
 
 const INITIAL_SPEED = 60; // initial 60× real time
-const EARTH_RADIUS_KM = 6378.137;
 
 // Snapshot of the previous session's view (camera + display settings), if any.
 // Read once at module load so every useState below can seed from it; falls back
@@ -268,7 +268,7 @@ function App() {
     setIsPaused(false);
   };
 
-  const groundConeLength = Math.max(display.groundConeDistanceKm, 100) / EARTH_RADIUS_KM;
+  const groundConeLength = Math.max(display.groundConeDistanceKm, 100) / EARTH_RADIUS_EQUATOR_KM;
 
   // 近接 satellite model: a library model missing from this browser falls back to 標準バス.
   const modelLibrarySnapshot = useModelLibrary();

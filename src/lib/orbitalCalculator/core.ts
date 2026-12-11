@@ -10,8 +10,10 @@
  * 二体問題・インパルス噴射が基本の前提（SSO と J2 永年率のみ一次の J2）。
  */
 
+import { EARTH_RADIUS_EQUATOR_KM as EARTH_RADIUS_KM } from "../orbitalPhysics";
+
 export const EARTH_MU_KM3_S2 = 398600.4415;
-export const EARTH_RADIUS_KM = 6378.137;
+export { EARTH_RADIUS_KM };
 export const EARTH_J2 = 1.08262668e-3;
 export const STANDARD_GRAVITY_M_S2 = 9.80665;
 export const SIDEREAL_DAY_S = 86164.0905;

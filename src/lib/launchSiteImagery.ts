@@ -15,10 +15,10 @@
  * the bottom owns the THREE objects.
  */
 
+import { EARTH_RADIUS_EQUATOR_KM, EARTH_RADIUS_POLAR_KM } from "./orbitalPhysics";
 import * as THREE from "three";
 
-export const EARTH_RADIUS_EQUATOR_KM = 6378.137;
-export const EARTH_RADIUS_POLAR_KM = 6356.7523142;
+export { EARTH_RADIUS_EQUATOR_KM, EARTH_RADIUS_POLAR_KM };
 const WGS84_E2 = 1 - (EARTH_RADIUS_POLAR_KM / EARTH_RADIUS_EQUATOR_KM) ** 2;
 /** Mean Earth radius used to convert the patch size from km to degrees. */
 const MEAN_EARTH_RADIUS_KM = 6371.0088;

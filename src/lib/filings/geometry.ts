@@ -1,10 +1,10 @@
+import { EARTH_RADIUS_EQUATOR_KM, meanMotionRevDay } from "../orbitalPhysics";
 import { gstime } from "satellite.js";
 import type { SatelliteSpec } from "../satellites";
 import { addCatalogMeta, createCatalog, setCatalogRow, type SatelliteCatalog } from "../satelliteCatalog";
 import type { FilingDataset } from "./types";
 import { LOCAL_SATNUM_MIN } from "../localSatnum";
 const normalize = (v: number) => ((v % 360) + 360) % 360;
-const SPEC_MU_KM3_S2 = 398600.4418;
 interface FilingElements { semiMajorAxisKm: number; eccentricity: number; inclinationDeg: number; raanDeg: number; argPerigeeDeg: number; meanAnomalyDeg: number }
 /** Walk the declared geometry, one callback per satellite. */
 function forEachFilingSatellite(dataset: FilingDataset, configuration: string, epoch: Date, visit: (planeId: number, index: number, el: FilingElements) => void): number {
@@ -14,7 +14,7 @@ function forEachFilingSatellite(dataset: FilingDataset, configuration: string, e
   const gmst = gstime(epoch) * 180 / Math.PI;
   let count = 0;
   config.planes.forEach((plane, planeIndex) => {
-    const a = 6378.137 + (plane.apogee + plane.perigee) / 2;
+    const a = EARTH_RADIUS_EQUATOR_KM + (plane.apogee + plane.perigee) / 2;
     const e = (plane.apogee - plane.perigee) / (2 * a);
     for (let i = 0; i < plane.satellites; i++) {
       // Assumption: phase is argument of latitude; convert true anomaly to mean anomaly.
@@ -48,8 +48,7 @@ export function filingCatalog(dataset: FilingDataset, configuration: string, epo
   const metaIndex = addCatalogMeta(cat, { dataStatus: "filing", filingKey: dataset.key, filingName: dataset.name, filingConfiguration: configuration, filingSource: dataset.sourceUrl, filingSha256: dataset.sha256 });
   let row = 0;
   forEachFilingSatellite(dataset, configuration, epoch, (planeId, i, el) => {
-    const nRadS = Math.sqrt(SPEC_MU_KM3_S2 / el.semiMajorAxisKm ** 3);
-    setCatalogRow(cat, row, { ...el, satnum: FILING_CATALOG_SATNUM_BASE + row, epochMs: epoch.getTime(), meanMotionRevDay: nRadS * 86400 / (2 * Math.PI), name: `P${planeId}-${i + 1}`, metaIndex });
+    setCatalogRow(cat, row, { ...el, satnum: FILING_CATALOG_SATNUM_BASE + row, epochMs: epoch.getTime(), meanMotionRevDay: meanMotionRevDay(el.semiMajorAxisKm), name: `P${planeId}-${i + 1}`, metaIndex });
     row++;
   });
   return cat;

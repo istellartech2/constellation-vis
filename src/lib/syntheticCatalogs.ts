@@ -1,3 +1,4 @@
+import { EARTH_RADIUS_EQUATOR_KM, meanMotionRevDay } from "./orbitalPhysics";
 import { sunVectorECI } from "./astronomy";
 import { j2SecularRates } from "./j2Propagator";
 import { createCatalog, setCatalogRow, type SatelliteCatalog } from "./satelliteCatalog";
@@ -8,8 +9,6 @@ import { createCatalog, setCatalogRow, type SatelliteCatalog } from "./satellite
  * million) that can never collide with NORAD numbers.
  */
 
-const MU_KM3_S2 = 398600.4418;
-const EARTH_RADIUS_KM = 6378.137;
 const DEG = Math.PI / 180;
 const REV_DAY_TO_RAD_MIN = (2 * Math.PI) / 1440;
 
@@ -41,17 +40,11 @@ export const SYNTHETIC_PRESETS: readonly SyntheticPresetInfo[] = [
 
 export const SYNTHETIC_COUNTS = [10_000, 100_000, 1_000_000] as const;
 
-/** Mean motion (rev/day) of a circular orbit at `altKm`, using the μ `catalogFromSpecs` uses. */
-function meanMotionRevDay(altKm: number): number {
-  const a = EARTH_RADIUS_KM + altKm;
-  return (Math.sqrt(MU_KM3_S2 / a ** 3) * 86400) / (2 * Math.PI);
-}
-
 /** Match the circular radius after the J2 propagator's un-Kozai correction. */
 function j2MeanMotionRevDay(altKm: number, inclinationDeg: number): number {
-  const radiusKm = EARTH_RADIUS_KM + altKm;
+  const radiusKm = EARTH_RADIUS_EQUATOR_KM + altKm;
   const inclination = inclinationDeg * DEG;
-  let motion = meanMotionRevDay(altKm);
+  let motion = meanMotionRevDay(radiusKm);
   for (let i = 0; i < 4; i++) {
     const { semiMajorAxisKm } = j2SecularRates(motion * REV_DAY_TO_RAD_MIN, 0, inclination);
     motion *= (semiMajorAxisKm / radiusKm) ** 1.5;
@@ -155,7 +148,7 @@ function walkerMixCatalog(count: number, epochMs: number, satnumBase: number, se
     if (n <= 0) return;
     const planes = Math.max(1, Math.round(Math.sqrt(n / 2)));
     const perPlane = Math.ceil(n / planes);
-    const mm = meanMotionRevDay(shell.altKm);
+    const mm = meanMotionRevDay(EARTH_RADIUS_EQUATOR_KM + shell.altKm);
     for (let k = 0; k < n && row < count; k++) {
       const p = Math.floor(k / perPlane);
       const j = k % perPlane;

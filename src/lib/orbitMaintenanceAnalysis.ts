@@ -1,16 +1,13 @@
-import * as satellite from "satellite.js";
+import { EARTH_RADIUS_EQUATOR_KM, EARTH_MU_M3_S2 } from "./orbitalPhysics";
 import { getSatelliteDerivedInfo } from "./satelliteDerivedInfo";
 import {
   calculateAtmosphericDensity,
   calculateDetailedPerturbationRates,
   type AtmosphereModelInput,
-  type OrbitalElements as PerturbationOrbitalElements,
 } from "./perturbation";
-import type { SatelliteSpec } from "./satellites";
-import { toSatrec } from "./satellites";
+import { satelliteElements, type SatelliteSpec } from "./satellites";
 export { buildSelectableSatellites, type SelectableSatellite } from "./analysisSatellites";
 
-const EARTH_RADIUS_KM = 6378.137;
 const G0 = 9.80665;
 const DAYS_PER_YEAR = 365.25;
 
@@ -173,29 +170,6 @@ export function getAtmospherePresetDefaults(preset: AtmospherePresetKey): Pick<M
   };
 }
 
-function getSatelliteElements(spec: SatelliteSpec): PerturbationOrbitalElements {
-  if (spec.type === "elements") {
-    return {
-      semiMajorAxisKm: spec.elements.semiMajorAxisKm,
-      eccentricity: spec.elements.eccentricity,
-      inclinationDeg: spec.elements.inclinationDeg,
-      raanDeg: spec.elements.raanDeg,
-      argPerigeeDeg: spec.elements.argPerigeeDeg,
-      meanAnomalyDeg: spec.elements.meanAnomalyDeg,
-    };
-  }
-
-  const rec = toSatrec(spec);
-  return {
-    semiMajorAxisKm: rec.a * EARTH_RADIUS_KM,
-    eccentricity: rec.ecco,
-    inclinationDeg: satellite.radiansToDegrees(rec.inclo),
-    raanDeg: satellite.radiansToDegrees(rec.nodeo),
-    argPerigeeDeg: satellite.radiansToDegrees(rec.argpo),
-    meanAnomalyDeg: satellite.radiansToDegrees(rec.mo),
-  };
-}
-
 function computeDefaultReferenceAltitudeKm(spec: SatelliteSpec, startTime: Date): number {
   const derived = getSatelliteDerivedInfo(spec, startTime);
   const altitude = derived.currentAltitudeKm ?? ((derived.perigeeAltitudeKm + derived.apogeeAltitudeKm) / 2);
@@ -264,12 +238,11 @@ function normalizeInput(input: MaintenanceAnalysisInput): MaintenanceAnalysisInp
 }
 
 function circularOrbitDeltaVForAltitudeRaise(currentAltitudeKm: number, targetAltitudeKm: number): number {
-  const r1 = (EARTH_RADIUS_KM + currentAltitudeKm) * 1000;
-  const r2 = (EARTH_RADIUS_KM + targetAltitudeKm) * 1000;
+  const r1 = (EARTH_RADIUS_EQUATOR_KM + currentAltitudeKm) * 1000;
+  const r2 = (EARTH_RADIUS_EQUATOR_KM + targetAltitudeKm) * 1000;
   if (r1 <= 0 || r2 <= 0 || r2 <= r1) return 0;
-  const mu = 3.986004418e14;
-  const dv1 = Math.sqrt(mu / r1) * (Math.sqrt((2 * r2) / (r1 + r2)) - 1);
-  const dv2 = Math.sqrt(mu / r2) * (1 - Math.sqrt((2 * r1) / (r1 + r2)));
+  const dv1 = Math.sqrt(EARTH_MU_M3_S2 / r1) * (Math.sqrt((2 * r2) / (r1 + r2)) - 1);
+  const dv2 = Math.sqrt(EARTH_MU_M3_S2 / r2) * (1 - Math.sqrt((2 * r1) / (r1 + r2)));
   return Math.abs(dv1) + Math.abs(dv2);
 }
 
@@ -292,8 +265,8 @@ function simulateNaturalDecay(
   presetKey: AtmospherePresetKey,
   missionYears: number,
 ): MaintenanceTimelinePoint[] {
-  const baseElements = getSatelliteElements(spec);
-  let semiMajorAxisKm = EARTH_RADIUS_KM + input.meanAltitudeKm;
+  const baseElements = satelliteElements(spec);
+  let semiMajorAxisKm = EARTH_RADIUS_EQUATOR_KM + input.meanAltitudeKm;
   let eccentricity = clamp(baseElements.eccentricity, 0, 0.8);
   const timeline: MaintenanceTimelinePoint[] = [];
   const totalSteps = Math.max(1, Math.ceil((missionYears * DAYS_PER_YEAR) / input.timelineStepDays));
@@ -302,9 +275,9 @@ function simulateNaturalDecay(
     const elapsedDays = step * input.timelineStepDays;
     const elapsedYears = elapsedDays / DAYS_PER_YEAR;
     const date = new Date(startTime.getTime() + elapsedDays * 86400000);
-    const altitudeKm = semiMajorAxisKm - EARTH_RADIUS_KM;
-    const perigeeAltitudeKm = semiMajorAxisKm * (1 - eccentricity) - EARTH_RADIUS_KM;
-    const apogeeAltitudeKm = semiMajorAxisKm * (1 + eccentricity) - EARTH_RADIUS_KM;
+    const altitudeKm = semiMajorAxisKm - EARTH_RADIUS_EQUATOR_KM;
+    const perigeeAltitudeKm = semiMajorAxisKm * (1 - eccentricity) - EARTH_RADIUS_EQUATOR_KM;
+    const apogeeAltitudeKm = semiMajorAxisKm * (1 + eccentricity) - EARTH_RADIUS_EQUATOR_KM;
     const atmosphereInput = createAtmosphereInput(input, presetKey);
     const densityReferenceAltitudeKm = Math.max(perigeeAltitudeKm, 120);
     const densityKgPerM3 = calculateAtmosphericDensity(densityReferenceAltitudeKm, atmosphereInput);
@@ -339,7 +312,7 @@ function simulateNaturalDecay(
       0,
       0.8,
     );
-    semiMajorAxisKm = Math.max(semiMajorAxisKm, EARTH_RADIUS_KM + input.deorbitAltitudeKm);
+    semiMajorAxisKm = Math.max(semiMajorAxisKm, EARTH_RADIUS_EQUATOR_KM + input.deorbitAltitudeKm);
   }
 
   return timeline;
@@ -506,7 +479,7 @@ export function createDesignSatelliteSpec(input: Pick<MaintenanceAnalysisInput, 
     elements: {
       satnum: 99000,
       epoch: startTime,
-      semiMajorAxisKm: EARTH_RADIUS_KM + input.meanAltitudeKm,
+      semiMajorAxisKm: EARTH_RADIUS_EQUATOR_KM + input.meanAltitudeKm,
       eccentricity: input.eccentricity,
       inclinationDeg: input.inclinationDeg,
       raanDeg: 0,

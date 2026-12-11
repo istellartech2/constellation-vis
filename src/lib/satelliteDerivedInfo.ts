@@ -1,10 +1,10 @@
+import { EARTH_RADIUS_EQUATOR_KM } from "./orbitalPhysics";
 import * as satellite from "satellite.js";
 import type { EciVec3, GeodeticLocation, SatRec } from "satellite.js";
 import { earthShadowFraction } from "./illumination";
 import type { SatelliteSpec } from "./satellites";
 import { toSatrec } from "./satellites";
 
-const EARTH_RADIUS_KM = 6378.137;
 const DEFAULT_STEP_SECONDS = 10;
 
 export interface SatelliteDerivedInfo {
@@ -210,13 +210,13 @@ function computeEclipseStats(
 export function getSatelliteDerivedInfo(spec: SatelliteSpec, at: Date): SatelliteDerivedInfo {
   const rec = toSatrec(spec);
   const periodMinutes = (2 * Math.PI) / rec.no;
-  const semiMajorAxisKm = rec.a * EARTH_RADIUS_KM;
+  const semiMajorAxisKm = rec.a * EARTH_RADIUS_EQUATOR_KM;
   const eccentricity = rec.ecco;
-  const perigeeAltitudeKm = semiMajorAxisKm * (1 - eccentricity) - EARTH_RADIUS_KM;
-  const apogeeAltitudeKm = semiMajorAxisKm * (1 + eccentricity) - EARTH_RADIUS_KM;
+  const perigeeAltitudeKm = semiMajorAxisKm * (1 - eccentricity) - EARTH_RADIUS_EQUATOR_KM;
+  const apogeeAltitudeKm = semiMajorAxisKm * (1 + eccentricity) - EARTH_RADIUS_EQUATOR_KM;
 
   const state = propagateState(rec, at);
-  const currentAltitudeKm = state ? magnitude(state.position) - EARTH_RADIUS_KM : null;
+  const currentAltitudeKm = state ? magnitude(state.position) - EARTH_RADIUS_EQUATOR_KM : null;
   const geodeticAltitudeKm = state ? state.geodetic.height : null;
   const eciSpeedKmPerSec = state?.velocity ? magnitude(state.velocity) : null;
   const latitudeDeg = state ? satellite.radiansToDegrees(state.geodetic.latitude) : null;

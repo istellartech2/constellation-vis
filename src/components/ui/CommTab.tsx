@@ -1,3 +1,4 @@
+import { EARTH_RADIUS_EQUATOR_KM } from "../../lib/orbitalPhysics";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Radio, ScanEye } from "lucide-react";
 import PanelSection from "./PanelSection";
@@ -21,8 +22,6 @@ import {
   STATION_MISSING_WARNING,
   SUN_POINTING_ACCESS_WARNING,
 } from "../../lib/attitude/settings";
-
-const EARTH_RADIUS_KM = 6378.137;
 
 interface Props {
   display: DisplayOptions;
@@ -236,7 +235,7 @@ export default function CommTab({
                 />
                 <p className="text-[11px] text-fg-subtle">
                   コーンの最小の高さ {fovConeMinHeight.toFixed(2)}R<sub>⊕</sub>（約{" "}
-                  {Math.round(fovConeMinHeight * EARTH_RADIUS_KM).toLocaleString()} km）
+                  {Math.round(fovConeMinHeight * EARTH_RADIUS_EQUATOR_KM).toLocaleString()} km）
                 </p>
                 <p className="text-[11px] text-fg-subtle">センサが地球を向いていない衛星のコーンは灰色で薄く表示します。</p>
               </Indented>
