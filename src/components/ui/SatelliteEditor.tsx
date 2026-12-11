@@ -15,11 +15,11 @@ import EditorTab from "./EditorTab";
 import AiSessionPanel from "./AiSessionPanel";
 import NoticeDialog from "./NoticeDialog";
 import AnalysisTab, { type AnalysisType } from "./AnalysisTab";
-import OptionTab from "./OptionTab";
+import OptionTab, { type DisplaySection } from "./OptionTab";
 import type { TrajectoryTrack } from "../../lib/trajectory/types";
 import type { TrajectoryPlayback } from "./TrajectorySection";
 import type { DemoEntry } from "../../lib/tour/types";
-import CommTab from "./CommTab";
+import CommTab, { type CommSection } from "./CommTab";
 import ExternalDataDialog, { type ImportSource } from "./ExternalDataDialog";
 import type { PlacedFiling } from "./import/FilingPanel";
 import { type NewLayer } from "./import/importTargets";
@@ -258,8 +258,20 @@ export default function SatelliteEditor({
     null,
   );
 
-  const [islFocusRequested, setIslFocusRequested] = useState(false);
+  const [commSection, setCommSection] = useState<CommSection>("stations");
+  const [displaySection, setDisplaySection] = useState<DisplaySection>("earth");
+  const panelContent = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    panelContent.current?.scrollTo(0, 0);
+  }, [tab, commSection, displaySection]);
+
+  function openAnalysis(type: AnalysisType) {
+    setAnalysisRequest(p => ({ type, nonce: (p?.nonce ?? 0) + 1 }));
+    setTab("analysis");
+  }
+
   const [modelRequest, setModelRequest] = useState<{ kind: "reveal" | "import"; nonce: number } | null>(null);
+  if (tab !== "option" && modelRequest) setModelRequest(null);
   const [anchorRequest, setAnchorRequest] = useState<string | null>(null);
   const [handledTabRequest, setHandledTabRequest] = useState<typeof openTabRequest>(undefined);
   if (openTabRequest !== handledTabRequest) {
@@ -267,14 +279,12 @@ export default function SatelliteEditor({
     if (openTabRequest) {
       setOpen(true);
       setTab(openTabRequest.tab);
-      if (openTabRequest.anchor) {
-        // A section anchor (e.g. the satellite card's attitude line) wins
-        // over the ISL focus, which would scroll elsewhere.
+      if (openTabRequest.tab === "isl") {
+        setCommSection(openTabRequest.anchor === "comm-attitude" ? "sensor" : "links");
+      } else if (openTabRequest.anchor) {
         setAnchorRequest(openTabRequest.anchor);
-      } else if (openTabRequest.tab === "isl") {
-        // The ISL HUD opens the 通信 tab for its route: bring that part into view.
-        setIslFocusRequested(true);
       }
+      if (openTabRequest.model) setDisplaySection("satellites");
       const analysis = openTabRequest.analysis;
       if (analysis) setAnalysisRequest((p) => ({ type: analysis, nonce: (p?.nonce ?? 0) + 1 }));
       const model = openTabRequest.model;
@@ -545,7 +555,7 @@ export default function SatelliteEditor({
             <X className="h-4 w-4" />
           </Button>
         </div>
-        <div className="side-panel-content">
+        <div ref={panelContent} className="side-panel-content">
           <div className="w-full">
             <TabsContent value="editor" className="mt-0">
               <EditorTab
@@ -599,8 +609,10 @@ export default function SatelliteEditor({
 
             <TabsContent value="isl" className="mt-0">
               <CommTab
-                islFocusRequested={islFocusRequested}
-                onIslFocusHandled={() => setIslFocusRequested(false)}
+                section={commSection}
+                onSectionChange={setCommSection}
+                onApplyStations={gsText => applyScenario({ gsText })}
+                onStationAnalysis={() => openAnalysis("地上局アクセス設計")}
                 islScopeNote={<ScopeNote editorCount={satellites.length} catalogCount={catalogCount} />}
                 attitudeOverrideCount={attitudeOverrideCount}
                 display={display}
@@ -619,18 +631,14 @@ export default function SatelliteEditor({
                 islSwitchCount={islSwitchCount}
                 islLastSwitchSimMs={islLastSwitchSimMs}
                 currentSimMs={currentSimMs}
-                onOpenTimelineAnalysis={() => {
-                  setAnalysisRequest((p) => ({
-                    type: "ISL経路タイムライン解析",
-                    nonce: (p?.nonce ?? 0) + 1,
-                  }));
-                  setTab("analysis");
-                }}
+                onOpenTimelineAnalysis={() => openAnalysis("ISL経路タイムライン解析")}
               />
             </TabsContent>
 
             <TabsContent value="option" className="mt-0">
               <OptionTab
+                section={displaySection}
+                onSectionChange={setDisplaySection}
                 display={display}
                 onDisplayChange={onDisplayChange}
                 sceneRef={sceneRef}

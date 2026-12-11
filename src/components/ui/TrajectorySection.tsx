@@ -295,7 +295,6 @@ export default function TrajectorySection({
       icon={<Route />}
       action={<HelpTip text={HELP_TEXT} />}
       collapsible
-      defaultOpen={trajectories.length > 0}
     >
       <div className="flex gap-2 flex-wrap items-center">
         <Button
@@ -306,7 +305,7 @@ export default function TrajectorySection({
           className="h-8 gap-1.5 text-xs bg-raised text-fg border border-line-strong hover:bg-raised-hover hover:text-fg"
         >
           <FileInput className="w-3.5 h-3.5" />
-          {loading ? "読み込み中..." : "ファイルを読み込む"}
+          {loading ? "読み込み中..." : "CSV・OEM を読み込む"}
         </Button>
         {trajectories.length > 0 && (
           <Button onClick={clearAll} variant="ghost" size="sm" className="h-8 gap-1.5 text-xs text-fg-muted hover:text-fg">

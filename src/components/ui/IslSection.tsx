@@ -151,15 +151,8 @@ export default function IslSection({
       <PanelSection title="衛星間リンク経路 (ISL)" icon={<Waypoints />}>
         <div className="space-y-4">
           <p className="text-xs leading-relaxed text-fg-muted">
-            2 つの地点を、衛星どうしの通信リンクでつないだ経路を探して 3D に表示します。
+            地点 A と B を選び、経路探索をオンにすると、衛星を経由する経路を 3D で確認できます。
           </p>
-
-          <SwitchRow
-            checked={enabled}
-            onChange={(v) => onIslSettingsChange({ ...islSettings, enabled: v })}
-            label="経路探索"
-            detail={enabled ? "オン：経路を計算して 3D に表示しています" : "オフ：計算も表示もしません"}
-          />
 
           <FieldGroup title="① 通信する 2 地点">
             <div className="flex items-center gap-1">
@@ -189,6 +182,13 @@ export default function IslSection({
               </button>
             </div>
           </FieldGroup>
+
+          <SwitchRow
+            checked={enabled}
+            onChange={(v) => onIslSettingsChange({ ...islSettings, enabled: v })}
+            label="経路探索"
+            detail={enabled ? "オン ・ 経路を自動で更新" : "オフ ・ 設定のみ"}
+          />
 
           {enabled && (
             <FieldGroup title="② 経路の選び方">

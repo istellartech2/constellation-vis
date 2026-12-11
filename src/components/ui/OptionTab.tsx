@@ -1,3 +1,5 @@
+import NoticeDialog from "./NoticeDialog";
+import PanelNavigation from "./PanelNavigation";
 import { useState, type RefObject } from "react";
 import SatelliteSizeControl from "./SatelliteSizeControl";
 import EarthTextureSelector from "./EarthTextureSelector";
@@ -30,7 +32,11 @@ const VIEW_FRAME_NOTES: Record<ViewFrame, string> = {
   gse: "太陽固定（地心太陽黄道座標）。太陽を右、黄道北を上に固定し、昼夜境界と季節で傾く地軸が見やすい。",
 };
 
+export type DisplaySection = "earth" | "satellites" | "files" | "views";
+
 interface Props {
+  section: DisplaySection;
+  onSectionChange: (value: DisplaySection) => void;
   display: DisplayOptions;
   onDisplayChange: (patch: Partial<DisplayOptions>) => void;
   sceneRef?: RefObject<SatelliteScene | null>;
@@ -65,6 +71,8 @@ export default function OptionTab({
   trajectoryPlayback,
   currentSimMs,
   onStartDemo,
+  section,
+  onSectionChange,
   modelRequest,
 }: Props) {
   const set = onDisplayChange;
@@ -115,9 +123,7 @@ export default function OptionTab({
     setAddingView(false);
   };
 
-  const handleDeleteView = (id: string) => {
-    setSavedViews(deleteNamedView(id));
-  };
+  const [deleting, setDeleting] = useState<NamedView | null>(null);
 
   const handleKMLLoad = async () => {
     if (!sceneRef?.current) {
@@ -183,250 +189,265 @@ export default function OptionTab({
 
   return (
     <div>
-      {/* ビュー(画角・表示設定)の保存と呼び出し。このタブのプリセットとして先頭に置く */}
-      <PanelSection
-        title="保存したビュー"
-        icon={<Bookmark />}
-        action={
-          !addingView && (
-            <button
-              type="button"
-              data-slot="button"
-              onClick={() => setAddingView(true)}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-fg-muted hover:bg-raised-hover hover:text-fg"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              現在のビューを保存
-            </button>
-          )
-        }
-      >
-        {addingView && (
-          <div className="flex gap-1.5">
-            <input
-              autoFocus
-              className="option-number-input flex-1 min-w-0"
-              type="text"
-              placeholder="ビュー名（例: 東京上空）"
-              value={viewName}
-              onChange={(e) => setViewName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleSaveView();
-                if (e.key === "Escape") handleCancelAddView();
-              }}
-            />
-            <Button
-              onClick={handleSaveView}
-              className="flex items-center gap-1 h-9 shrink-0"
-              variant="secondary"
-            >
-              <Save className="w-4 h-4" />
-              保存
-            </Button>
-            <button
-              type="button"
-              onClick={handleCancelAddView}
-              className="shrink-0 text-fg-muted hover:text-fg px-1"
-              aria-label="キャンセル"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
-        {savedViews.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {savedViews.map((v) => (
-              <span
-                key={v.id}
-                className="inline-flex items-center rounded-full border border-line-strong bg-raised text-xs text-fg transition-colors hover:border-line-strong"
-              >
-                <button
-                  type="button"
-                  onClick={() => onApplyView(v.settings)}
-                  className="max-w-[150px] truncate py-1 pl-3 pr-1.5 hover:text-fg"
-                  title={`「${v.name}」を適用`}
-                >
-                  {v.name}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteView(v.id)}
-                  className="py-1 pl-0.5 pr-2 text-fg-muted hover:text-danger"
-                  aria-label={`「${v.name}」を削除`}
-                  title="削除"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            ))}
-          </div>
-        ) : (
-          !addingView && (
-            <p className="text-[11px] text-fg-muted leading-snug">
-              画角と表示設定に名前を付けて保存し、ワンクリックで呼び出せます。
-            </p>
-          )
-        )}
-      </PanelSection>
-
-      <PanelSection title="地球" icon={<Globe />}>
-        <EarthTextureSelector value={display.earthTexture} onChange={(t) => set({ earthTexture: t })} />
-        <CheckRow
-          id="brightEarth"
-          checked={display.brightEarth}
-          onChange={(v) => set({ brightEarth: v })}
-          label="地球を明るく表示（昼夜の陰影なし）"
-        />
-        <CheckRow
-          id="whiteBackground"
-          checked={display.whiteBackground}
-          onChange={(v) => set({ whiteBackground: v })}
-          label="背景を白にする"
-        />
-      </PanelSection>
-
-      <PanelSection title="重ねて表示" icon={<Layers />}>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-          <CheckRow id="graticule" checked={display.showGraticule} onChange={(v) => set({ showGraticule: v })} label="経緯線" />
+      <PanelNavigation<DisplaySection> label="表示の設定" value={section} onChange={onSectionChange}
+        options={[
+          { value: "earth", label: "地球・座標" },
+          { value: "satellites", label: "衛星・機体" },
+          { value: "files", label: "軌道・KML" },
+          { value: "views", label: "ビュー" },
+        ]} />
+      <div hidden={section !== "earth"}>
+        <PanelSection title="地球" icon={<Globe />}>
+          <EarthTextureSelector value={display.earthTexture} onChange={(t) => set({ earthTexture: t })} />
           <CheckRow
-            id="countryBorders"
-            checked={display.showCountryBorders}
-            onChange={(v) => set({ showCountryBorders: v })}
-            label="国境線"
+            id="brightEarth"
+            checked={display.brightEarth}
+            onChange={(v) => set({ brightEarth: v })}
+            label="地球を明るく表示（昼夜の陰影なし）"
           />
-          <CheckRow id="sunDirection" checked={display.showSunDirection} onChange={(v) => set({ showSunDirection: v })} label="太陽方向" />
-          <CheckRow id="ecliptic" checked={display.showEcliptic} onChange={(v) => set({ showEcliptic: v })} label="黄道面" />
-          <CheckRow id="geoOrbit" checked={display.showGeoOrbit} onChange={(v) => set({ showGeoOrbit: v })} label="静止軌道" />
-          {isLayeredEarthMode(display.earthTexture) && (
-            <CheckRow id="clouds" checked={display.showClouds} onChange={(v) => set({ showClouds: v })} label="雲（装飾）" />
-          )}
-        </div>
-      </PanelSection>
+          <CheckRow
+            id="whiteBackground"
+            checked={display.whiteBackground}
+            onChange={(v) => set({ whiteBackground: v })}
+            label="背景を白にする"
+          />
+        </PanelSection>
 
-      <PanelSection title="衛星" icon={<Satellite />}>
-        <SatelliteSizeControl
-          radius={display.satRadius}
-          pixelSize={display.pointStyle.pixelSize}
-          onRadiusChange={(r) => set({ satRadius: r, pointStyle: { ...display.pointStyle, pixelSize: 0 } })}
-          onPixelSizeChange={(px) => set({ pointStyle: { ...display.pointStyle, pixelSize: px } })}
-        />
-        <CheckRow
-          id="sat-sunlit-shading"
-          checked={display.pointStyle.sunlitShading}
-          onChange={(v) => set({ pointStyle: { ...display.pointStyle, sunlitShading: v } })}
-          label="地球の影に入った衛星を暗くする"
-        />
-        <CheckRow
-          id="sat-glint"
-          checked={display.pointStyle.glint}
-          onChange={(v) => set({ pointStyle: { ...display.pointStyle, glint: v } })}
-          label="太陽光の反射できらめかせる"
-        />
-        <ColorChip
-          label="選択中の衛星の色"
-          value={display.satelliteSelectedColor}
-          onChange={(c) => set({ satelliteSelectedColor: c })}
-        />
-        <CheckRow
-          id="sat-body-axes"
-          checked={display.showBodyAxes}
-          onChange={(v) => set({ showBodyAxes: v })}
-          label="機体の軸（X/Y/Z）を表示"
-        />
-        <CheckRow
-          id="sat-body-sun"
-          checked={display.showBodySunDirection}
-          onChange={(v) => set({ showBodySunDirection: v })}
-          label="機体から見た太陽方向を表示"
-        />
-        <p className="text-[11px] text-fg-subtle leading-snug">近接カメラのときに表示されます</p>
-      </PanelSection>
+        <PanelSection title="重ねて表示" icon={<Layers />}>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+            <CheckRow id="graticule" checked={display.showGraticule} onChange={(v) => set({ showGraticule: v })} label="経緯線" />
+            <CheckRow
+              id="countryBorders"
+              checked={display.showCountryBorders}
+              onChange={(v) => set({ showCountryBorders: v })}
+              label="国境線"
+            />
+            <CheckRow id="sunDirection" checked={display.showSunDirection} onChange={(v) => set({ showSunDirection: v })} label="太陽方向" />
+            <CheckRow id="ecliptic" checked={display.showEcliptic} onChange={(v) => set({ showEcliptic: v })} label="黄道面" />
+            <CheckRow id="geoOrbit" checked={display.showGeoOrbit} onChange={(v) => set({ showGeoOrbit: v })} label="静止軌道" />
+            {isLayeredEarthMode(display.earthTexture) && (
+              <CheckRow id="clouds" checked={display.showClouds} onChange={(v) => set({ showClouds: v })} label="雲（装飾）" />
+            )}
+          </div>
+        </PanelSection>
 
-      <ModelLibrarySection
-        satelliteModel={display.satelliteModel}
-        onSatelliteModelChange={(m) => set({ satelliteModel: m })}
-        openDialog={openModelDialog}
-        onModelDeleted={handleModelDeleted}
-        revealNonce={revealModels}
-      />
+        <PanelSection title="座標系" icon={<Compass />}>
+          <SegmentedControl
+            ariaLabel="座標系の選択"
+            value={display.viewFrame}
+            options={[
+              { value: "eci", label: "ECI" },
+              { value: "ecef", label: "ECEF" },
+              { value: "gse", label: "GSE" },
+            ]}
+            onChange={(frame) => set({ viewFrame: frame })}
+          />
+          <p className="text-[11px] text-fg-subtle leading-snug">{VIEW_FRAME_NOTES[display.viewFrame]}</p>
+        </PanelSection>
+      </div>
+      <div hidden={section !== "satellites"}>
+        <PanelSection title="衛星" icon={<Satellite />}>
+          <SatelliteSizeControl
+            radius={display.satRadius}
+            pixelSize={display.pointStyle.pixelSize}
+            onRadiusChange={(r) => set({ satRadius: r, pointStyle: { ...display.pointStyle, pixelSize: 0 } })}
+            onPixelSizeChange={(px) => set({ pointStyle: { ...display.pointStyle, pixelSize: px } })}
+          />
+          <CheckRow
+            id="sat-sunlit-shading"
+            checked={display.pointStyle.sunlitShading}
+            onChange={(v) => set({ pointStyle: { ...display.pointStyle, sunlitShading: v } })}
+            label="地球の影に入った衛星を暗くする"
+          />
+          <CheckRow
+            id="sat-glint"
+            checked={display.pointStyle.glint}
+            onChange={(v) => set({ pointStyle: { ...display.pointStyle, glint: v } })}
+            label="太陽光の反射できらめかせる"
+          />
+          <ColorChip
+            label="選択中の衛星の色"
+            value={display.satelliteSelectedColor}
+            onChange={(c) => set({ satelliteSelectedColor: c })}
+          />
+          <CheckRow
+            id="sat-body-axes"
+            checked={display.showBodyAxes}
+            onChange={(v) => set({ showBodyAxes: v })}
+            label="機体の軸（X/Y/Z）を表示"
+          />
+          <CheckRow
+            id="sat-body-sun"
+            checked={display.showBodySunDirection}
+            onChange={(v) => set({ showBodySunDirection: v })}
+            label="機体から見た太陽方向を表示"
+          />
+          <p className="text-[11px] text-fg-subtle leading-snug">近接カメラのときに表示されます</p>
+        </PanelSection>
 
-      <PanelSection title="座標系" icon={<Compass />}>
-        <SegmentedControl
-          ariaLabel="座標系の選択"
-          value={display.viewFrame}
-          options={[
-            { value: "eci", label: "ECI" },
-            { value: "ecef", label: "ECEF" },
-            { value: "gse", label: "GSE" },
-          ]}
-          onChange={(frame) => set({ viewFrame: frame })}
+        <ModelLibrarySection
+          satelliteModel={display.satelliteModel}
+          onSatelliteModelChange={(m) => set({ satelliteModel: m })}
+          openDialog={openModelDialog}
+          onModelDeleted={handleModelDeleted}
+          revealNonce={revealModels}
         />
-        <p className="text-[11px] text-fg-subtle leading-snug">{VIEW_FRAME_NOTES[display.viewFrame]}</p>
-      </PanelSection>
-
-      <PanelSection
-        title="KML 重ね合わせ"
-        icon={<FolderOpen />}
-        action={<HelpTip text="KML ファイルのポイント・ライン・ポリゴンを地球上に重ねて表示します。" />}
-        collapsible
-        defaultOpen={loadedKMLs.length > 0}
-      >
-        <div className="flex gap-2 flex-wrap items-center">
-          <Button
-            onClick={handleKMLLoad}
-            disabled={loading}
-            variant="secondary"
-            size="sm"
-            className="h-8 gap-1.5 text-xs bg-raised text-fg border border-line-strong hover:bg-raised-hover hover:text-fg"
-          >
-            <FileInput className="w-3.5 h-3.5" />
-            {loading ? "読み込み中..." : "KMLを読み込む"}
-          </Button>
-          {loadedKMLs.length > 0 && (
+      </div>
+      <div hidden={section !== "files"}>
+        <p className="pb-3 text-xs leading-relaxed text-fg-muted">地図に線や領域を重ねるには KML、機体の動きを再生するには CSV または OEM を読み込みます。</p>
+        <PanelSection
+          title="地図に重ねる（KML）"
+          icon={<FolderOpen />}
+          action={<HelpTip text="KML ファイルのポイント・ライン・ポリゴンを地球上に重ねて表示します。" />}
+          collapsible
+        >
+          <div className="flex gap-2 flex-wrap items-center">
             <Button
-              onClick={handleClearKML}
-              variant="ghost"
+              onClick={handleKMLLoad}
+              disabled={loading}
+              variant="secondary"
               size="sm"
-              className="h-8 gap-1.5 text-xs text-fg-muted hover:text-fg"
+              className="h-8 gap-1.5 text-xs bg-raised text-fg border border-line-strong hover:bg-raised-hover hover:text-fg"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              クリア
+              <FileInput className="w-3.5 h-3.5" />
+              {loading ? "読み込み中..." : "KMLを読み込む"}
             </Button>
+            {loadedKMLs.length > 0 && (
+              <Button
+                onClick={handleClearKML}
+                variant="ghost"
+                size="sm"
+                className="h-8 gap-1.5 text-xs text-fg-muted hover:text-fg"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                クリア
+              </Button>
+            )}
+          </div>
+
+          {error && (
+            <div className="text-danger text-xs bg-danger-soft p-2 rounded">{error}</div>
           )}
-        </div>
 
-        {error && (
-          <div className="text-danger text-xs bg-danger-soft p-2 rounded">{error}</div>
-        )}
+          {loadedKMLs.length > 0 && (
+            <ul className="text-xs text-fg-muted list-disc list-inside">
+              {loadedKMLs.map((file, index) => (
+                <li key={index}>{file}</li>
+              ))}
+            </ul>
+          )}
+        </PanelSection>
 
-        {loadedKMLs.length > 0 && (
-          <ul className="text-xs text-fg-muted list-disc list-inside">
-            {loadedKMLs.map((file, index) => (
-              <li key={index}>{file}</li>
-            ))}
-          </ul>
-        )}
-      </PanelSection>
+        <TrajectorySection
+          trajectories={trajectories}
+          onTrajectoriesChange={onTrajectoriesChange}
+          playback={trajectoryPlayback}
+          currentSimMs={currentSimMs}
+          sceneRef={sceneRef}
+          openModelDialog={openModelDialog}
+        />
+      </div>
+      <div hidden={section !== "views"}>
+        <PanelSection
+          title="保存したビュー"
+          icon={<Bookmark />}
+          action={
+            !addingView && (
+              <button
+                type="button"
+                data-slot="button"
+                onClick={() => setAddingView(true)}
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-fg-muted hover:bg-raised-hover hover:text-fg"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                現在のビューを保存
+              </button>
+            )
+          }
+        >
+          {addingView && (
+            <div className="flex gap-1.5">
+              <input
+                autoFocus
+                className="option-number-input flex-1 min-w-0"
+                type="text"
+                aria-label="ビュー名" placeholder="例　東京上空"
+                value={viewName}
+                onChange={(e) => setViewName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) handleSaveView();
+                  if (e.key === "Escape") handleCancelAddView();
+                }}
+              />
+              <Button
+                onClick={handleSaveView}
+                className="flex items-center gap-1 h-9 shrink-0"
+                variant="secondary"
+              >
+                <Save className="w-4 h-4" />
+                保存
+              </Button>
+              <button
+                type="button"
+                onClick={handleCancelAddView}
+                className="shrink-0 text-fg-muted hover:text-fg px-1"
+                aria-label="キャンセル"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
 
-      <TrajectorySection
-        trajectories={trajectories}
-        onTrajectoriesChange={onTrajectoriesChange}
-        playback={trajectoryPlayback}
-        currentSimMs={currentSimMs}
-        sceneRef={sceneRef}
-        openModelDialog={openModelDialog}
-      />
+          {savedViews.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {savedViews.map((v) => (
+                <span
+                  key={v.id}
+                  className="inline-flex items-center rounded-full border border-line-strong bg-raised text-xs text-fg transition-colors hover:border-line-strong"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onApplyView(v.settings)}
+                    className="max-w-[150px] truncate py-1 pl-3 pr-1.5 hover:text-fg"
+                    title={`「${v.name}」を適用`}
+                  >
+                    {v.name}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleting(v)}
+                    className="py-1 pl-0.5 pr-2 text-fg-muted hover:text-danger"
+                    aria-label={`「${v.name}」を削除`}
+                    title="削除"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : (
+            !addingView && (
+              <p className="text-[11px] text-fg-muted leading-snug">
+                画角と表示設定に名前を付けて保存し、ワンクリックで呼び出せます。
+              </p>
+            )
+          )}
+        </PanelSection>
 
+        {/* おまけ: 解説付きデモ。中心機能ではないので末尾に畳んで置く。
+            public/demos/index.json が空なら何も出さない */}
+        {onStartDemo && <DemoSection onStart={onStartDemo} />}
+      </div>
+      <NoticeDialog open={!!deleting} onClose={() => setDeleting(null)} initialFocus="cancel"
+        title={`「${deleting?.name ?? ""}」を削除しますか？`}
+        description="保存したビューを削除します。現在の表示は変わりません。" destructive confirmLabel="削除"
+        onConfirm={() => { if (deleting) setSavedViews(deleteNamedView(deleting.id)); }} />
       <ModelImportDialog
         target={modelDialog?.target ?? null}
         onClose={() => setModelDialog(null)}
         onSaved={(meta) => modelDialog?.onSaved?.(meta)}
       />
 
-      {/* おまけ: 解説付きデモ。中心機能ではないので末尾に畳んで置く。
-          public/demos/index.json が空なら何も出さない */}
-      {onStartDemo && <DemoSection onStart={onStartDemo} />}
     </div>
   );
 }
