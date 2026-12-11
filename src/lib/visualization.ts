@@ -1,3 +1,5 @@
+import { CameraViewport, DEFAULT_CAMERA_DISTANCE } from "./cameraViewport";
+import { SatelliteFollowCamera } from "./satelliteFollowCamera";
 import { propagateAtJulianDate } from "./propagation";
 import { SimulationClock } from "./simulationClock";
 
@@ -85,25 +87,8 @@ const FOV_CONE_SEGMENTS = 32;
 const DOWN_AXIS = new THREE.Vector3(0, -1, 0);
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 const POINTER_DRAG_THRESHOLD_PX = 5;
-const DEFAULT_CAMERA_POSITION = new THREE.Vector3(0, 0, 3);
-
-/**
- * Window aspect ratio, or `fallback` while the window has no size (a hidden
- * tab or pane reports 0×0). 0/0 would make the camera — and the saved view —
- * NaN.
- */
-function windowAspect(fallback = 1): number {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  return w > 0 && h > 0 ? w / h : fallback;
-}
+const DEFAULT_CAMERA_POSITION = new THREE.Vector3(0, 0, DEFAULT_CAMERA_DISTANCE);
 const DEFAULT_CAMERA_TARGET = new THREE.Vector3(0, 0, 0);
-const FOLLOW_MIN_DISTANCE = 0.12;
-const FOLLOW_MAX_DISTANCE = 1.8;
-const THIRDPERSON_DEFAULT_PITCH = THREE.MathUtils.degToRad(22);
-const THIRDPERSON_MIN_PITCH = THREE.MathUtils.degToRad(-70);
-const THIRDPERSON_MAX_PITCH = THREE.MathUtils.degToRad(82);
-const FOLLOW_LERP_ALPHA = 0.14;
 
 /** Scene units (Earth equatorial radii) per metre. */
 const SCENE_UNITS_PER_M = 1 / EARTH_RADIUS_EQUATOR_M;
@@ -481,10 +466,8 @@ export default class SatelliteScene {
   private pointerDownX = 0;
   private pointerDownY = 0;
   private didDragDuringPointer = false;
-  private readonly followPosition = new THREE.Vector3();
-  private readonly followTarget = new THREE.Vector3();
-  private readonly followUp = new THREE.Vector3(0, 1, 0);
-  private readonly followBasis = new THREE.Vector3(0, 0, 1);
+  private readonly viewport: CameraViewport;
+  private readonly follow = new SatelliteFollowCamera();
   private readonly tempVectorA = new THREE.Vector3();
   private readonly tempVectorB = new THREE.Vector3();
   private readonly tempVectorC = new THREE.Vector3();
@@ -492,13 +475,6 @@ export default class SatelliteScene {
   private readonly tempQuaternionA = new THREE.Quaternion();
   private readonly tempQuaternionB = new THREE.Quaternion();
   private readonly tempMatrix = new THREE.Matrix4();
-  private readonly cachedSelectedPosition = new THREE.Vector3();
-  private readonly cachedSelectedVelocity = new THREE.Vector3();
-  private hasCachedSelection = false;
-  private hasCachedVelocity = false;
-  private earthCenterDistance = 0.45;
-  private thirdPersonDistance = 0.4;
-  private thirdPersonPitch = THIRDPERSON_DEFAULT_PITCH;
   private cameraMode: SatelliteCameraMode;
 
   // --- Ride-along camera: trajectory 追従 (setTrajectoryFollow) or satellite 近接 (closeUp) ---
@@ -580,13 +556,9 @@ export default class SatelliteScene {
     if (params.whiteBackground) {
       this.scene.background = new THREE.Color(0xffffff);
     }
-    this.camera = new THREE.PerspectiveCamera(
-      45,
-      windowAspect(),
-      0.1,
-      1000,
-    );
-    this.camera.position.set(0, 0, 3);
+    this.camera = new THREE.PerspectiveCamera(45, 1, DEFAULT_CAMERA_NEAR, 1000);
+    this.viewport = new CameraViewport(this.camera, window.innerWidth, window.innerHeight);
+    this.camera.position.copy(DEFAULT_CAMERA_POSITION);
     this.cameraHolder = new THREE.Group();
     this.cameraHolder.add(this.camera);
     this.scene.add(this.cameraHolder);
@@ -892,12 +864,7 @@ export default class SatelliteScene {
         this.cameraMode === "thirdPerson" &&
         this.selectedIndex !== null
       ) {
-        const nextPitch = this.thirdPersonPitch - dy * 0.0065;
-        this.thirdPersonPitch = THREE.MathUtils.clamp(
-          nextPitch,
-          THIRDPERSON_MIN_PITCH,
-          THIRDPERSON_MAX_PITCH,
-        );
+        this.follow.tilt(dy);
         this.pointerDownX = event.clientX;
         this.pointerDownY = event.clientY;
         this.didDragDuringPointer = true;
@@ -990,12 +957,7 @@ export default class SatelliteScene {
       const mode = this.cameraMode;
       if (mode === "earthCenter" || mode === "thirdPerson") {
         event.preventDefault();
-        const [current, min, max] = mode === "earthCenter"
-          ? [this.earthCenterDistance, FOLLOW_MIN_DISTANCE, FOLLOW_MAX_DISTANCE]
-          : [this.thirdPersonDistance, FOLLOW_MIN_DISTANCE, FOLLOW_MAX_DISTANCE];
-        const next = THREE.MathUtils.clamp(current * Math.exp(event.deltaY * 0.0012), min, max);
-        if (mode === "earthCenter") this.earthCenterDistance = next;
-        else this.thirdPersonDistance = next;
+        this.follow.zoom(mode, event.deltaY);
       }
     };
 
@@ -1018,9 +980,7 @@ export default class SatelliteScene {
 
     const handleResize = () => {
       this.renderer.setSize(window.innerWidth, window.innerHeight);
-      this.camera.aspect = windowAspect(this.camera.aspect);
-      this.camera.updateProjectionMatrix();
-      this.applyViewOffset();
+      this.viewport.resize(window.innerWidth, window.innerHeight);
       this.kmlRenderer.setResolution(window.innerWidth, window.innerHeight);
       this.trajectoryRenderer.setResolution(window.innerWidth, window.innerHeight);
     };
@@ -1058,21 +1018,7 @@ export default class SatelliteScene {
       return;
     }
 
-    if (!this.hasCachedSelection) {
-      this.params.onCameraChange?.(this.getCameraSnapshot());
-      return;
-    }
-    const pos = this.cachedSelectedPosition;
-    if (mode === "earthCenter") {
-      this.earthCenterDistance = this.getDefaultEarthCenterDistance(pos);
-    }
-    if (mode === "thirdPerson") {
-      this.thirdPersonDistance = this.getDefaultThirdPersonDistance(pos);
-      this.thirdPersonPitch = THIRDPERSON_DEFAULT_PITCH;
-      if (this.hasCachedVelocity && this.cachedSelectedVelocity.lengthSq() > 1e-8) {
-        this.followBasis.copy(this.cachedSelectedVelocity).normalize();
-      }
-    }
+    if (mode === "earthCenter" || mode === "thirdPerson") this.follow.reset(mode);
     this.params.onCameraChange?.(this.getCameraSnapshot());
   }
 
@@ -1234,8 +1180,8 @@ export default class SatelliteScene {
       dir.normalize();
     }
     // Fit the globe to the area not covered by the tour's title and captions.
-    const { vHalf, hHalf } = this.visibleHalfAngles();
-    const fitDistance = Math.max(DEFAULT_CAMERA_POSITION.length(), 1.12 / Math.sin(Math.min(vHalf, hHalf)));
+    const { vHalf, hHalf } = this.viewport.visibleHalfAngles();
+    const fitDistance = Math.max(DEFAULT_CAMERA_DISTANCE, 1.12 / Math.sin(Math.min(vHalf, hHalf)));
     const d = THREE.MathUtils.clamp(distance ?? fitDistance, this.controls.minDistance, this.controls.maxDistance);
     this.controls.enabled = true;
     this.controls.target.copy(DEFAULT_CAMERA_TARGET);
@@ -1376,17 +1322,12 @@ export default class SatelliteScene {
 
   /** The default free framing (resetFreeCamera) as a snapshot, without moving the camera. */
   private defaultFreeSnapshot(): CameraSnapshot {
-    const vHalf = THREE.MathUtils.degToRad(this.camera.fov / 2);
-    const hHalf = Math.atan(Math.tan(vHalf) * this.camera.aspect);
-    const fitDistance = 1.15 / Math.sin(Math.min(vHalf, hHalf));
-    const position = DEFAULT_CAMERA_POSITION.clone().setLength(Math.max(DEFAULT_CAMERA_POSITION.length(), fitDistance));
+    const position = this.viewport.defaultPosition(new THREE.Vector3());
     return {
       mode: "free",
       position: [position.x, position.y, position.z],
       target: [DEFAULT_CAMERA_TARGET.x, DEFAULT_CAMERA_TARGET.y, DEFAULT_CAMERA_TARGET.z],
-      earthCenterDistance: this.earthCenterDistance,
-      thirdPersonDistance: this.thirdPersonDistance,
-      thirdPersonPitch: this.thirdPersonPitch,
+      ...this.follow.settings,
     };
   }
 
@@ -1430,16 +1371,14 @@ export default class SatelliteScene {
       mode: this.cameraMode,
       position: [this.camera.position.x, this.camera.position.y, this.camera.position.z],
       target: [this.controls.target.x, this.controls.target.y, this.controls.target.z],
-      earthCenterDistance: this.earthCenterDistance,
-      thirdPersonDistance: this.thirdPersonDistance,
-      thirdPersonPitch: this.thirdPersonPitch,
+      ...this.follow.settings,
     };
   }
 
   /**
    * Restore a previously captured camera framing. For free mode the camera
    * position/target are applied directly; for the follow modes the distance and
-   * pitch drive {@link updateCameraFollow} on subsequent frames.
+   * pitch drive the satellite follow camera on subsequent frames.
    */
   applyCameraSnapshot(snap: CameraSnapshot) {
     if (this.ride !== null) {
@@ -1468,9 +1407,7 @@ export default class SatelliteScene {
       return;
     }
     this.cameraMode = snap.mode;
-    this.earthCenterDistance = snap.earthCenterDistance;
-    this.thirdPersonDistance = snap.thirdPersonDistance;
-    this.thirdPersonPitch = snap.thirdPersonPitch;
+    this.follow.restore(snap);
     if (snap.mode === "free") {
       this.controls.enabled = true;
       this.controls.target.set(snap.target[0], snap.target[1], snap.target[2]);
@@ -1557,35 +1494,10 @@ export default class SatelliteScene {
   private resetFreeCamera() {
     this.controls.enabled = true;
     this.controls.target.copy(DEFAULT_CAMERA_TARGET);
-    // Back the camera off on narrow (portrait) screens so the whole globe
-    // fits horizontally; DEFAULT_CAMERA_POSITION is tuned for landscape.
-    const vHalf = THREE.MathUtils.degToRad(this.camera.fov / 2);
-    const hHalf = Math.atan(Math.tan(vHalf) * this.camera.aspect);
-    const fitDistance = 1.15 / Math.sin(Math.min(vHalf, hHalf));
-    this.camera.position
-      .copy(DEFAULT_CAMERA_POSITION)
-      .setLength(Math.max(DEFAULT_CAMERA_POSITION.length(), fitDistance));
+    this.viewport.defaultPosition(this.camera.position);
     this.camera.up.copy(UP_AXIS);
     this.camera.lookAt(DEFAULT_CAMERA_TARGET);
     this.controls.update();
-  }
-
-  private getDefaultEarthCenterDistance(selectedSatPosition: THREE.Vector3) {
-    const altitude = Math.max(selectedSatPosition.length() - 1, 0);
-    return THREE.MathUtils.clamp(
-      0.32 + altitude * 0.9,
-      FOLLOW_MIN_DISTANCE,
-      FOLLOW_MAX_DISTANCE,
-    );
-  }
-
-  private getDefaultThirdPersonDistance(selectedSatPosition: THREE.Vector3) {
-    const altitude = Math.max(selectedSatPosition.length() - 1, 0);
-    return THREE.MathUtils.clamp(
-      0.24 + altitude * 1.35,
-      FOLLOW_MIN_DISTANCE,
-      FOLLOW_MAX_DISTANCE,
-    );
   }
 
   private selectStation(idx: number | null) {
@@ -1642,8 +1554,7 @@ export default class SatelliteScene {
     this.cpuSelectedUniform.value = -1;
     this.massLayer?.setSelected(null);
     this.catalogLayer?.setSelected(null);
-    this.hasCachedSelection = false;
-    this.hasCachedVelocity = false;
+    this.follow.clear();
     this.params.onSelect?.(null);
     this.updateTrack();
     this.groundTrack?.dispose();
@@ -1819,71 +1730,9 @@ export default class SatelliteScene {
 
   private readonly closeUpOrbitTimes: number[] = [];
 
-  /** Insets (px) currently applied via the camera view offset. */
-  private viewInset = { left: 0, bottom: 0, top: 0 };
-
-  /**
-   * Shift the rendered image so the globe stays centred in the area not
-   * covered by the side panel (desktop, left) or bottom sheet (phones).
-   * The panel publishes the covered size on <html data-view-inset-left /
-   * data-sheet-inset>; eased here for a smooth slide.
-   */
-  /**
-   * Screen areas covered by UI, from <html> data attributes: the side panel
-   * on the left (`data-view-inset-left`), the phone sheet or a guided tour's
-   * caption stack at the bottom (`data-sheet-inset`, `data-tour-inset-bottom`)
-   * and a tour's title at the top (`data-tour-inset-top`). The projection is
-   * shifted so the camera's centre of view is the middle of the uncovered area.
-   */
-  private updateViewInset() {
-    const ds = document.documentElement.dataset;
-    const target = {
-      left: Number(ds.viewInsetLeft ?? 0) || 0,
-      bottom: Math.max(Number(ds.sheetInset ?? 0) || 0, Number(ds.tourInsetBottom ?? 0) || 0),
-      top: Number(ds.tourInsetTop ?? 0) || 0,
-    };
-    const cur = this.viewInset;
-    if (
-      Math.abs(target.left - cur.left) < 0.5 &&
-      Math.abs(target.bottom - cur.bottom) < 0.5 &&
-      Math.abs(target.top - cur.top) < 0.5
-    ) return;
-    const ease = (from: number, to: number) => {
-      const next = from + (to - from) * 0.2;
-      return Math.abs(to - next) < 0.5 ? to : next;
-    };
-    cur.left = ease(cur.left, target.left);
-    cur.bottom = ease(cur.bottom, target.bottom);
-    cur.top = ease(cur.top, target.top);
-    this.applyViewOffset();
-  }
-
-  private applyViewOffset() {
-    const { left, bottom, top } = this.viewInset;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    if (left === 0 && bottom === 0 && top === 0) this.camera.clearViewOffset();
-    else this.camera.setViewOffset(w, h, -left / 2, (bottom - top) / 2, w, h);
-  }
-
-  /**
-   * Half view angles (rad) of the area not covered by UI (see
-   * updateViewInset): what a framing has to fit into.
-   */
-  private visibleHalfAngles(): { vHalf: number; hHalf: number } {
-    const w = Math.max(1, window.innerWidth);
-    const h = Math.max(1, window.innerHeight);
-    const { left, bottom, top } = this.viewInset;
-    const tanV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const tanH = tanV * this.camera.aspect;
-    const fracV = THREE.MathUtils.clamp((h - bottom - top) / h, 0.3, 1);
-    const fracH = THREE.MathUtils.clamp((w - left) / w, 0.3, 1);
-    return { vHalf: Math.atan(tanV * fracV), hHalf: Math.atan(tanH * fracH) };
-  }
-
   private animate = () => {
     this.animationFrameId = requestAnimationFrame(this.animate);
-    this.updateViewInset();
+    this.viewport.update(document.documentElement.dataset);
     const nowReal = performance.now();
     const simDate = this.simulationClock.tick(nowReal, this.params.speedRef.current);
     this.currentSimDate = simDate;
@@ -1925,7 +1774,6 @@ export default class SatelliteScene {
     const sinHalfAngle = Math.sin(halfAngleRad);
     const cosHalfAngle = Math.cos(halfAngleRad);
     let hasSelectedSat = false;
-    let hasSelectedVelocity = false;
 
     if (this.params.stationInfoRef && this.params.stationInfoRef.current && this.selectedStationIndex !== null) {
       const m = this.stations.markers[this.selectedStationIndex];
@@ -1969,9 +1817,8 @@ export default class SatelliteScene {
 
         const anyVisible = this.stations.linkVisibleStations(satellite.eciToEcf(pv.position, gmst), satPosition);
         if (this.selectedIndex === i) {
-          this.cacheSelectedState(satPosition, pv.velocity ?? null);
+          this.follow.track(satPosition, pv.velocity ?? null);
           hasSelectedSat = true;
-          hasSelectedVelocity = !!pv.velocity;
           this.satColorAttr.setXYZ(i, this.satelliteSelectedColor.r, this.satelliteSelectedColor.g, this.satelliteSelectedColor.b);
         } else if (anyVisible) {
           this.satColorAttr.setXYZ(i, this.satelliteVisibleColor.r, this.satelliteVisibleColor.g, this.satelliteVisibleColor.b);
@@ -2006,9 +1853,8 @@ export default class SatelliteScene {
       const st = this.propagateIndex(selected, simDate);
       if (st) {
         toScene(st.position.x, st.position.y, st.position.z, satPosition);
-        this.cacheSelectedState(satPosition, st.velocity);
+        this.follow.track(satPosition, st.velocity);
         hasSelectedSat = true;
-        hasSelectedVelocity = !!st.velocity;
         if (this.params.showSatelliteFovCones && selected < this.satCount) {
           this.pushFovCone(selected, st.position, st.velocity, satPosition, sinHalfAngle, cosHalfAngle);
         }
@@ -2039,7 +1885,10 @@ export default class SatelliteScene {
 
     if (this.params.timeRef.current) this.params.timeRef.current.textContent = this.formatTime(simDate);
 
-    this.updateCameraFollow(hasSelectedSat, hasSelectedVelocity);
+    const mode = this.cameraMode;
+    const followingSatellite = hasSelectedSat && (mode === "earthCenter" || mode === "thirdPerson");
+    this.controls.enabled = !followingSatellite;
+    if (followingSatellite) this.follow.update(mode, this.camera, this.cameraHolder.quaternion, this.controls.target);
     const riding = following && this.updateRide(simDate.getTime(), nowReal);
     if (this.cameraMode === "free" && !following && this.globeChaseId !== null) this.updateGlobeChase(simDate, nowReal);
     if (this.cameraMode === "free" || this.cameraMode === "closeUp") {
@@ -2160,7 +2009,7 @@ export default class SatelliteScene {
         if (this.trajectoryRenderer.localStateAt(other.id, t2, this.rideIncludePos, this.rideIncludeVel)) {
           const separation = pos.distanceTo(this.rideIncludePos);
           pos.add(this.rideIncludePos).multiplyScalar(0.5);
-          const { vHalf, hHalf } = this.visibleHalfAngles();
+          const { vHalf, hHalf } = this.viewport.visibleHalfAngles();
           const halfFov = Math.min(vHalf, hHalf);
           fitDistance = (0.5 * separation * 1.4) / Math.tan(Math.max(halfFov, 0.05));
         }
@@ -2646,21 +2495,6 @@ export default class SatelliteScene {
     this.massLayer?.setSelectedPointHidden(hidden);
   }
 
-  private cacheSelectedState(satPosition: THREE.Vector3, velocityEci: Vec3 | null) {
-    this.cachedSelectedPosition.copy(satPosition);
-    this.hasCachedSelection = true;
-    if (!velocityEci) return;
-    this.cachedSelectedVelocity.set(
-      velocityEci.x,
-      velocityEci.z,
-      -velocityEci.y,
-    ).multiplyScalar(1 / EARTH_RADIUS_EQUATOR_KM);
-    this.hasCachedVelocity = true;
-    if (this.cachedSelectedVelocity.lengthSq() > 1e-8) {
-      this.followBasis.copy(this.cachedSelectedVelocity).normalize();
-    }
-  }
-
   private readonly coneMatrix = new THREE.Matrix4();
   private readonly coneQuaternion = new THREE.Quaternion();
   private readonly coneScale = new THREE.Vector3();
@@ -2817,37 +2651,6 @@ export default class SatelliteScene {
     }
   }
 
-  private updateCameraFollow(
-    hasSelectedSat: boolean,
-    hasSelectedVelocity: boolean,
-  ) {
-    // 近接 is driven by the ride (OrbitControls orbit/zoom about the satellite).
-    const isFreeCamera = this.cameraMode === "free" || this.cameraMode === "closeUp" || !hasSelectedSat;
-    this.controls.enabled = isFreeCamera;
-    if (isFreeCamera) return;
-
-    const pos = this.cachedSelectedPosition;
-    const vel = hasSelectedVelocity ? this.cachedSelectedVelocity : null;
-
-    if (this.cameraMode === "earthCenter") {
-      this.configureEarthCenterCamera(pos);
-    } else {
-      this.configureThirdPersonCamera(pos, vel);
-    }
-
-    const holderQuat = this.cameraHolder.quaternion;
-    this.tempQuaternionA.copy(holderQuat).invert();
-    this.tempVectorD.copy(this.followPosition).applyQuaternion(this.tempQuaternionA);
-    this.camera.position.lerp(this.tempVectorD, FOLLOW_LERP_ALPHA);
-
-    this.controls.target.lerp(this.followTarget, FOLLOW_LERP_ALPHA);
-
-    this.tempMatrix.lookAt(this.followPosition, this.followTarget, this.followUp);
-    this.tempQuaternionB.setFromRotationMatrix(this.tempMatrix);
-    this.tempQuaternionA.copy(holderQuat).invert().multiply(this.tempQuaternionB);
-    this.camera.quaternion.slerp(this.tempQuaternionA, FOLLOW_LERP_ALPHA);
-  }
-
   /**
    * GSE: the camera holder's local +X follows the Sun and local +Y the
    * ecliptic north pole, so the free camera sees the Sun fixed on its right
@@ -2862,88 +2665,6 @@ export default class SatelliteScene {
     const zAxis = this.tempVectorC.crossVectors(xAxis, yAxis);
     this.tempMatrix.makeBasis(xAxis, yAxis, zAxis);
     this.cameraHolder.quaternion.setFromRotationMatrix(this.tempMatrix);
-  }
-
-  private configureEarthCenterCamera(selectedSatPosition: THREE.Vector3) {
-    const towardEarth = this.tempVectorA.copy(selectedSatPosition).normalize().negate();
-    this.followTarget.copy(selectedSatPosition);
-    this.followPosition
-      .copy(selectedSatPosition)
-      .addScaledVector(towardEarth, -this.earthCenterDistance);
-
-    const right = this.tempVectorB;
-    if (this.followBasis.lengthSq() > 1e-8) {
-      right.copy(this.followBasis);
-    } else {
-      right.copy(UP_AXIS);
-    }
-    right.addScaledVector(towardEarth, -right.dot(towardEarth));
-    if (right.lengthSq() < 1e-8) {
-      right.copy(UP_AXIS).addScaledVector(towardEarth, -UP_AXIS.dot(towardEarth));
-    }
-    if (right.lengthSq() < 1e-8) {
-      right.set(1, 0, 0);
-    }
-    right.normalize();
-    this.followUp.copy(right).cross(towardEarth).normalize();
-  }
-
-  private configureThirdPersonCamera(
-    selectedSatPosition: THREE.Vector3,
-    selectedSatVelocity: THREE.Vector3 | null,
-  ) {
-    const forward = this.tempVectorA;
-    if (selectedSatVelocity && selectedSatVelocity.lengthSq() > 1e-8) {
-      forward.copy(selectedSatVelocity).normalize();
-      this.followBasis.copy(forward);
-    } else if (this.followBasis.lengthSq() > 1e-8) {
-      forward.copy(this.followBasis).normalize();
-    } else {
-      forward.copy(selectedSatPosition).normalize().cross(UP_AXIS);
-      if (forward.lengthSq() < 1e-8) {
-        forward.set(1, 0, 0);
-      } else {
-        forward.normalize();
-      }
-      this.followBasis.copy(forward);
-    }
-
-    const radial = this.tempVectorB.copy(selectedSatPosition).normalize();
-    const right = this.tempVectorC.copy(forward).cross(radial);
-    if (right.lengthSq() < 1e-8) {
-      right.copy(UP_AXIS).cross(forward);
-    }
-    right.normalize();
-    const altitude = Math.max(selectedSatPosition.length() - 1, 0);
-    const lookAhead = THREE.MathUtils.clamp(0.08 + altitude * 0.55, 0.08, 0.4);
-    const pitchCos = Math.cos(this.thirdPersonPitch);
-    const pitchSin = Math.sin(this.thirdPersonPitch);
-    const offsetDirection = this.followUp
-      .copy(forward)
-      .multiplyScalar(-pitchCos)
-      .addScaledVector(radial, pitchSin)
-      .normalize();
-
-    // Keep Earth toward the bottom of the frame by defining screen-down as the
-    // projection of the Earth-center direction onto the camera plane.
-    const earthDown = this.tempVectorC
-      .copy(radial)
-      .negate()
-      .addScaledVector(offsetDirection, radial.dot(offsetDirection));
-    if (earthDown.lengthSq() < 1e-8) {
-      earthDown.copy(radial).negate();
-    }
-    earthDown.normalize();
-    const derivedUp = this.followUp.copy(earthDown).negate();
-    if (derivedUp.lengthSq() < 1e-8) {
-      derivedUp.copy(radial);
-    }
-    derivedUp.normalize();
-
-    this.followTarget.copy(selectedSatPosition).addScaledVector(forward, lookAhead);
-    this.followPosition
-      .copy(selectedSatPosition)
-      .addScaledVector(offsetDirection, this.thirdPersonDistance);
   }
 
   private formatTime(d: Date): string {
