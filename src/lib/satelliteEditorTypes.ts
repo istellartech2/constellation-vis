@@ -15,12 +15,6 @@ export type AlongTrackArrangement = "centered";
 export type ProgradeDirection = "prograde" | "retrograde";
 export type CrossTrackSide = "north" | "south";
 
-export interface SatelliteEditorMetadata extends SatelliteMetadata {
-  objectName?: string;
-  objectId?: string;
-  noradCatId?: number;
-}
-
 export interface SatelliteEditorTle {
   line1: string;
   line2: string;
@@ -60,13 +54,15 @@ export interface ManualSatelliteEntry {
   kind: "manual";
   type: ManualSatelliteType;
   name?: string;
-  meta?: SatelliteEditorMetadata;
+  meta?: SatelliteMetadata;
   tle?: SatelliteEditorTle;
   elements?: OrbitalElements;
   geo?: SatelliteEditorGeo;
   /** Per-satellite attitude (`attitude_*` keys); undefined = global (通信タブ). */
   attitude?: SatelliteAttitudeOverride;
 }
+
+export type ElementsSatelliteEntry = ManualSatelliteEntry & { type: "elements"; elements: OrbitalElements };
 
 export interface FormationBaseEntry {
   id: string;
@@ -168,7 +164,7 @@ export const FORMATION_MODES: Array<{ mode: FormationMode; label: string; blurb:
   { mode: "gco", label: "GCO", blurb: "record-disk 軌道として等距離を保つ 3D 円運動" },
 ];
 
-export function createDefaultManualEntry(): ManualSatelliteEntry {
+export function createDefaultManualEntry(): ElementsSatelliteEntry {
   return {
     id: crypto.randomUUID(),
     kind: "manual",
@@ -188,7 +184,7 @@ export function createDefaultManualEntry(): ManualSatelliteEntry {
   };
 }
 
-export function createDefaultGeoEntry(): ManualSatelliteEntry {
+export function createDefaultGeoEntry(): ManualSatelliteEntry & { type: "geo"; geo: SatelliteEditorGeo } {
   return {
     id: crypto.randomUUID(),
     kind: "manual",

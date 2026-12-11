@@ -3,13 +3,13 @@ import * as satellite from "satellite.js";
 import {
   expandSatelliteEditorConfig,
   parseSatelliteEditorConfig,
-  relativeStateForFormation,
   serializeSatelliteEditorConfig,
   validateSatelliteEditorConfig,
 } from "../src/lib/satelliteEditorSerializer";
+import { relativeStateForFormation } from "../src/lib/satelliteEditorFormation";
 import { toSatrec } from "../src/lib/satellites";
 import { getSatelliteDerivedInfo } from "../src/lib/satelliteDerivedInfo";
-import { createDefaultFormationEntry, createDefaultGeoEntry, type SatelliteEditorConfig } from "../src/lib/satelliteEditorTypes";
+import { FORMATION_MODES, createDefaultFormationEntry, createDefaultGeoEntry, type SatelliteEditorConfig } from "../src/lib/satelliteEditorTypes";
 
 describe("satelliteEditorSerializer", () => {
   it("keeps quotes and backslashes in satellite names across save and load", () => {
@@ -111,6 +111,47 @@ phaseOffsetDeg = 0
     const serialized = serializeSatelliteEditorConfig(parseSatelliteEditorConfig(source));
     expect(serialized).toContain('formationMode = "custom"');
     expect(serialized).toContain('relativeModel = "roe"');
+  });
+
+  for (const { mode } of FORMATION_MODES) {
+    it(`uses the editor defaults for omitted ${mode} fields`, () => {
+      const { entries } = parseSatelliteEditorConfig(`[[satellites]]
+type = "formation"
+formationMode = "${mode}"`);
+      const defaults = createDefaultFormationEntry(mode);
+      expect(entries[0]).toEqual({ ...defaults, id: expect.any(String) });
+    });
+  }
+
+  it("resolves a later chief and skips occupied local numbers across formations", () => {
+    const config = parseSatelliteEditorConfig(`[[satellites]]
+type = "formation"
+formationMode = "alongTrack"
+chiefSatnum = 42
+deputyCount = 3
+spacingKm = 7
+direction = "retrograde"
+[[satellites]]
+type = "formation"
+formationMode = "nmc"
+chiefSatnum = 42
+[[satellites]]
+type = "elements"
+satnum = 42
+epoch = "2025-05-20T00:00:00Z"
+noradCatId = 910000001
+[[satellites]]
+type = "geo"
+satnum = 910000003
+epoch = "2025-05-20T00:00:00Z"`);
+    expect(validateSatelliteEditorConfig(config).errors).toEqual([]);
+    const specs = expandSatelliteEditorConfig(config);
+    expect(specs.slice(0, 4).map((spec) => spec.meta?.noradCatId))
+      .toEqual([910000000, 910000002, 910000004, 910000005]);
+    const anomalies = specs.slice(0, 3).map((spec) => spec.type === "elements" && spec.elements.meanAnomalyDeg);
+    expect(anomalies[0]).toBeCloseTo(0.001 * 180 / Math.PI, 10);
+    expect(anomalies[1]).toBe(0);
+    expect(anomalies[2]).toBeCloseTo(360 - 0.001 * 180 / Math.PI, 10);
   });
 
   it("starts new formations in custom mode", () => {

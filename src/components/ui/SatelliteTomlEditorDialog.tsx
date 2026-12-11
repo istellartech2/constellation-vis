@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { FileText, Globe, Orbit, Rows3, Satellite } from "lucide-react";
 import { Button } from "./button";
+import { EARTH_RADIUS_EQUATOR_KM } from "../../lib/orbitalPhysics";
 import { GEO_SEMI_MAJOR_AXIS_KM, geoElementsFromLongitude } from "../../lib/astronomy";
 import { Label } from "./label";
 import AttitudeOverrideFields from "./AttitudeOverrideFields";
@@ -30,6 +31,7 @@ import {
   type CrossTrackPendulumFormationEntry,
   type CrossTrackSide,
   type CustomFormationEntry,
+  type ElementsSatelliteEntry,
   type FormationMode,
   type FormationRelativeModel,
   type FormationSatelliteEntry,
@@ -146,8 +148,8 @@ export default function SatelliteTomlEditorDialog({ open, satText, stationNames 
   }
 
   const chiefOptions = useMemo(() => getChiefOptions(config), [config]);
-  const selectedEntry = useMemo(() => config.entries.find((entry) => entry.id === selectedId) ?? null, [config.entries, selectedId]);
   const selectedIndex = useMemo(() => config.entries.findIndex((entry) => entry.id === selectedId), [config.entries, selectedId]);
+  const selectedEntry = config.entries[selectedIndex] ?? null;
 
   const updateConfig = useCallback((updater: (current: SatelliteEditorConfig) => SatelliteEditorConfig) => {
     setConfig((current) => syncFormationRepresentations(updater(current)));
@@ -162,7 +164,7 @@ export default function SatelliteTomlEditorDialog({ open, satText, stationNames 
   const handleAddManual = useCallback(() => {
     const newEntry = createDefaultManualEntry();
     updateConfig((current) => {
-      if (newEntry.elements) newEntry.elements.satnum = getNextManualSatnum(current);
+      newEntry.elements.satnum = getNextManualSatnum(current);
       return { entries: [...current.entries, newEntry] };
     });
     setSelectedId(newEntry.id);
@@ -171,7 +173,7 @@ export default function SatelliteTomlEditorDialog({ open, satText, stationNames 
   const handleAddGeo = useCallback(() => {
     const newEntry = createDefaultGeoEntry();
     updateConfig((current) => {
-      if (newEntry.geo) newEntry.geo.satnum = getNextManualSatnum(current);
+      newEntry.geo.satnum = getNextManualSatnum(current);
       return { entries: [...current.entries, newEntry] };
     });
     setSelectedId(newEntry.id);
@@ -188,7 +190,7 @@ export default function SatelliteTomlEditorDialog({ open, satText, stationNames 
     const newEntry = createDefaultFormationEntry("custom");
     updateConfig((current) => {
       const chief = getChiefOptions(current)[0];
-      newEntry.chiefSatnum = chief?.elements?.satnum ?? 0;
+      newEntry.chiefSatnum = chief?.elements.satnum ?? 0;
       return { entries: [...current.entries, newEntry] };
     });
     setSelectedId(newEntry.id);
@@ -224,8 +226,8 @@ export default function SatelliteTomlEditorDialog({ open, satText, stationNames 
 
   const chiefNameOf = (entry: SatelliteEditorEntry): string | undefined => {
     if (entry.kind !== "formation") return undefined;
-    const chief = chiefOptions.find((option) => option.elements?.satnum === entry.chiefSatnum);
-    return chief ? chief.meta?.objectName || chief.name || `satnum ${chief.elements?.satnum}` : undefined;
+    const chief = chiefOptions.find((option) => option.elements.satnum === entry.chiefSatnum);
+    return chief ? chief.meta?.objectName || chief.name || `satnum ${chief.elements.satnum}` : undefined;
   };
 
   const addActions = (
@@ -383,7 +385,7 @@ function ManualEntryForm({
   errors: SatelliteEditorValidationError[];
   onChange: (updater: (entry: ManualSatelliteEntry) => ManualSatelliteEntry) => void;
 }) {
-  const elements = entry.elements ?? createDefaultManualEntry().elements!;
+  const elements = entry.elements ?? createDefaultManualEntry().elements;
   return (
     <div className="space-y-4 p-4">
       <div className="grid grid-cols-2 gap-3">
@@ -442,7 +444,7 @@ function GeoEntryForm({
   onChange: (updater: (entry: ManualSatelliteEntry) => ManualSatelliteEntry) => void;
 }) {
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const geo = entry.geo ?? createDefaultGeoEntry().geo!;
+  const geo = entry.geo ?? createDefaultGeoEntry().geo;
   const updateGeo = (patch: Partial<SatelliteEditorGeo>) =>
     onChange((current) => ({ ...current, geo: { ...(current.geo ?? geo), ...patch } }));
   const preview = geoElementsFromLongitude(geo);
@@ -450,7 +452,7 @@ function GeoEntryForm({
   return (
     <div className="space-y-4">
       <div className="rounded-md border border-info/40 bg-info-soft px-3 py-2 text-xs text-info">
-        経度を入力するだけで静止軌道（円・赤道・高度約 {(GEO_SEMI_MAJOR_AXIS_KM - 6378.137).toFixed(0)} km）の軌道要素を自動生成します。東経を正、西経を負で入力してください。
+        経度を入力するだけで静止軌道（円・赤道・高度約 {(GEO_SEMI_MAJOR_AXIS_KM - EARTH_RADIUS_EQUATOR_KM).toFixed(0)} km）の軌道要素を自動生成します。東経を正、西経を負で入力してください。
       </div>
       <div className="grid grid-cols-2 gap-3">
         <NumberField label="経度 longitude [deg]（東経+ / 西経-）" value={geo.longitudeDeg} onChange={(value) => updateGeo({ longitudeDeg: value })} error={errorForField(errors, index, "geo.longitudeDeg")} />
@@ -484,7 +486,7 @@ function FormationEntryForm({
   onChange,
 }: {
   entry: FormationSatelliteEntry;
-  chiefOptions: ManualSatelliteEntry[];
+  chiefOptions: ElementsSatelliteEntry[];
   index: number;
   errors: SatelliteEditorValidationError[];
   onChange: (updater: (entry: FormationSatelliteEntry) => FormationSatelliteEntry) => void;
@@ -509,7 +511,7 @@ function FormationEntryForm({
         <select value={entry.chiefSatnum} onChange={(e) => onChange((current) => ({ ...current, chiefSatnum: Number(e.target.value) }))} className="w-full rounded border border-line-strong bg-sunken px-2 py-1.5 text-sm text-fg">
           <option value={0}>選択してください</option>
           {chiefOptions.map((option) => (
-            <option key={option.id} value={option.elements?.satnum ?? 0}>{option.meta?.objectName || option.name || `satnum ${option.elements?.satnum}`}</option>
+            <option key={option.id} value={option.elements.satnum}>{option.meta?.objectName || option.name || `satnum ${option.elements.satnum}`}</option>
           ))}
         </select>
         {errorForField(errors, index, "chiefSatnum") && <p className="text-xs text-danger">{errorForField(errors, index, "chiefSatnum")}</p>}

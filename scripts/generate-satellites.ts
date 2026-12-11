@@ -16,27 +16,25 @@ function extractSatnum(sat: SatelliteSpec): number | null {
 
 function validateUniqueSatnums(satellites: SatelliteSpec[]): void {
   const seen = new Map<number, number>(); // satnum -> first index
-  const duplicates: { satnum: number; indices: number[] }[] = [];
+  const duplicates = new Map<number, number[]>();
 
   satellites.forEach((sat, index) => {
     const satnum = extractSatnum(sat);
     if (satnum === null) return;
 
-    if (seen.has(satnum)) {
-      const existing = duplicates.find((d) => d.satnum === satnum);
-      if (existing) {
-        existing.indices.push(index);
-      } else {
-        duplicates.push({ satnum, indices: [seen.get(satnum)!, index] });
-      }
-    } else {
+    const first = seen.get(satnum);
+    if (first === undefined) {
       seen.set(satnum, index);
+      return;
     }
+    const indices = duplicates.get(satnum);
+    if (indices) indices.push(index);
+    else duplicates.set(satnum, [first, index]);
   });
 
-  if (duplicates.length > 0) {
-    const messages = duplicates.map(
-      (d) => `  satnum ${d.satnum}: found at indices ${d.indices.join(", ")}`
+  if (duplicates.size > 0) {
+    const messages = Array.from(duplicates, ([satnum, indices]) =>
+      `  satnum ${satnum}: found at indices ${indices.join(", ")}`
     );
     console.warn(`⚠️  Duplicate satellite IDs detected:\n${messages.join("\n")}`);
   }
