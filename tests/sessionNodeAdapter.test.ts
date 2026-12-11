@@ -1,3 +1,7 @@
+import { Readable } from "node:stream";
+import type { ViteDevServer } from "vite";
+import { configureLocalSession } from "../src/server/localSessionPlugin";
+import { MAX_SCENARIO_BYTES } from "../src/lib/remoteScenario";
 import { describe, expect, it } from "bun:test";
 import type { ServerResponse } from "node:http";
 import { createSessionHandler } from "../src/server/vercelHandler";
@@ -56,4 +60,24 @@ describe("Vercel Node HTTP adapter", () => {
     expect(response.headers.get("content-type")).toContain("application/json");
     expect(await response.json()).toEqual({ error: "Session service unavailable" });
   });
+});
+
+it("buffers local session chunks up to the byte limit and rejects larger requests", async () => {
+  let handle!: ViteDevServer["middlewares"]["handle"];
+  configureLocalSession({ middlewares: { use(fn: typeof handle) { handle = fn; } } } as unknown as ViteDevServer);
+  async function post(size: number) {
+    const req = Object.assign(Readable.from([Buffer.from("{"), Buffer.alloc(size - 2, " "), Buffer.from("}")]), {
+      method: "POST", url: "/api/sessions", headers: { host: "localhost", "content-type": "application/json" },
+    });
+    const res = {
+      statusCode: 200,
+      writeHead(status: number) { this.statusCode = status; },
+      setHeader() {},
+      end() {},
+    };
+    await handle(req as Parameters<typeof handle>[0], res as unknown as ServerResponse, () => { throw new Error("unexpected next"); });
+    return res.statusCode;
+  }
+  expect(await post(MAX_SCENARIO_BYTES)).toBe(201);
+  expect(await post(MAX_SCENARIO_BYTES + 1)).toBe(413);
 });

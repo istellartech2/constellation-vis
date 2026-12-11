@@ -1,7 +1,6 @@
 import type { ViteDevServer } from "vite";
-import { handleSessionRequest } from "./sessionApi";
+import { handleSessionRequest, readSessionBytes } from "./sessionApi";
 import { LocalSessionStore } from "./localSessionStore";
-import { MAX_SCENARIO_BYTES } from "../lib/remoteScenario";
 
 /** Expose the same session API only in Vite's local development server. */
 export function configureLocalSession(server: ViteDevServer): void {
@@ -13,22 +12,16 @@ export function configureLocalSession(server: ViteDevServer): void {
       for (const [name, value] of Object.entries(req.headers)) {
         if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(", ") : value);
       }
-      const chunks: Buffer[] = [];
-      let length = 0;
-      for await (const chunk of req) {
-        const bytes = Buffer.from(chunk as Uint8Array);
-        length += bytes.length;
-        if (length > MAX_SCENARIO_BYTES) {
-          res.writeHead(413, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-          res.end(JSON.stringify({ error: "Request exceeds 256 KiB" }));
-          return;
-        }
-        chunks.push(bytes);
+      const body = await readSessionBytes(req);
+      if (!body) {
+        res.writeHead(413, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify({ error: "Request exceeds 256 KiB" }));
+        return;
       }
       const method = req.method ?? "GET";
       const request = new Request(`http://${req.headers.host}${req.url}`, {
         method, headers,
-        ...(!["GET", "HEAD"].includes(method) ? { body: Buffer.concat(chunks) } : {}),
+        ...(!["GET", "HEAD"].includes(method) ? { body } : {}),
       });
       const response = await handleSessionRequest(request, store);
       response.headers.forEach((value, name) => res.setHeader(name, value));
