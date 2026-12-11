@@ -6,7 +6,7 @@ The Vite base path is `/`. The retained GitHub Pages workflow is for manual lega
 
 ## AI sessions
 
-In the scenario menu, start **AI連携**, copy the connection instructions, and give them to an external AI. Sessions use independent browser/controller bearer tokens, encrypted Redis data, a fixed one-hour TTL and optimistic revisions. Ending a session deletes the live record. See the [AI session API guide](../public/ai-api.md) for the protocol, privacy boundaries, and examples.
+In the scenario menu, choose **AI連携を開始してコピー** and paste the instructions into a trusted HTTP-capable AI with your request. Sessions use independent browser/controller bearer tokens, encrypted Redis data, a fixed one-hour TTL and optimistic revisions. Ending a session deletes the live record. See the [AI session API guide](../public/ai-api.md) for the protocol, privacy boundaries, and examples.
 
 The server uses these environment variables:
 

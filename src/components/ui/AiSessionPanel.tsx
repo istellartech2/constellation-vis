@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Copy, Check, Eye, EyeOff, LoaderCircle, Sparkles, Unplug } from "lucide-react";
+import { Copy, Check, ChevronDown, LoaderCircle, Sparkles, Unplug } from "lucide-react";
+import { aiInstructions, copyAiInstructions } from "../../lib/aiHandoff";
 import { Button } from "./button";
 import { commitRemoteScenario, type RemoteScenario } from "../../lib/remoteScenario";
 import { sessionRequest, SessionClientError, type SessionCredentials, type SessionSnapshot } from "../../lib/sessionClient";
@@ -11,12 +12,19 @@ interface Props {
 }
 export default function AiSessionPanel({ getScenario, onApply }: Props) {
   const [session, setSession] = useState<SessionCredentials | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"copy" | "end" | null>(null);
   const [status, setStatus] = useState("");
   const [showCredentials, setShowCredentials] = useState(false);
-  const [copyFeedback, setCopyFeedback] = useState<"copied" | "manual" | null>(null);
+  const [copied, setCopied] = useState(false);
   const applyRef = useRef(onApply);
-  const startingRef = useRef(false);
+  const inFlight = useRef(false);
+  const origin = window.location.origin;
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+  const [endError, setEndError] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (session) panel.current?.scrollIntoView({ block: "nearest" });
+  }, [session]);
   useEffect(() => { applyRef.current = onApply; }, [onApply]);
 
   useEffect(() => {
@@ -29,7 +37,7 @@ export default function AiSessionPanel({ getScenario, onApply }: Props) {
     async function poll() {
       try {
         if (Date.now() >= new Date(session!.expiresAt).getTime()) {
-          setSession(null); setStatus("有効期限が切れました。再開するには連携を開始してください。"); return;
+          setSession(null); setStatus("有効期限が切れました。再開するにはもう一度コピーしてください。"); return;
         }
         if (pendingAck) {
           try { await sessionRequest(`/${session!.sessionId}`, "PATCH", session!.ownerToken, pendingAck, abort.signal); }
@@ -38,13 +46,13 @@ export default function AiSessionPanel({ getScenario, onApply }: Props) {
         }
         const snapshot = await sessionRequest<SessionSnapshot>(`/${session!.sessionId}?after=${lastRevision}`, "GET", session!.ownerToken, undefined, abort.signal);
         if (abort.signal.aborted) return;
-        if (failures > 0) setStatus("再接続しました。AIからの変更を待っています");
+        if (failures > 0) setStatus("再接続しました。AIの変更を待っています");
         if (snapshot.scenario && snapshot.revision !== lastRevision) {
           try {
             const committed = commitRemoteScenario(snapshot.scenario);
             applyRef.current(snapshot.scenario, committed);
             pendingAck = { revision: snapshot.revision, status: "applied" };
-            setStatus(snapshot.revision === 0 ? "AIからの変更を待っています" : "AIの変更を反映しました");
+            setStatus(snapshot.revision === 0 ? "" : "AIの変更を3Dビューに反映しました");
           } catch {
             pendingAck = { revision: snapshot.revision, status: "error" };
             setStatus("変更を反映できませんでした。AIに設定の修正を依頼してください。");
@@ -66,86 +74,132 @@ export default function AiSessionPanel({ getScenario, onApply }: Props) {
     return () => { abort.abort(); clearTimeout(timer); };
   }, [session]);
 
-  async function start() {
-    if (startingRef.current) return;
-    startingRef.current = true;
-    setBusy(true); setStatus(""); setCopyFeedback(null);
+  async function copy() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy("copy");
+    setShowCredentials(false);
+    setCopied(false);
     try {
+      if (session) {
+        setCopied(await copyAiInstructions(aiInstructions(origin, session), navigator.clipboard, window.ClipboardItem));
+        return;
+      }
+      setStatus("");
+      setEndError(false);
       const scenario = getScenario();
-      commitRemoteScenario(scenario);
-      const created = await sessionRequest<SessionCredentials>("", "POST", undefined, { scenario });
-      setSession(created); setShowCredentials(false); setStatus("AIからの変更を待っています");
-    } catch { setStatus("開始できませんでした。シナリオの設定や通信を確認して、再試行してください。"); }
-    finally { startingRef.current = false; setBusy(false); }
+      try {
+        commitRemoteScenario(scenario);
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : "";
+        if (reason.includes("256 KiB")) setStatus("設定が大きすぎます。256 KiB以内に減らしてください。");
+        else if (reason.includes("2000 satellites")) setStatus("連携できる衛星は合計2,000機までです。");
+        else if (reason.includes("500 ground stations")) setStatus("連携できる地上局は500局までです。");
+        else setStatus("衛星・コンステレーション・地上局の入力内容を確認してください。");
+        return;
+      }
+      const created = sessionRequest<SessionCredentials>("", "POST", undefined, { scenario });
+      const text = created.then(credentials => aiInstructions(origin, credentials));
+      const copying = copyAiInstructions(text, navigator.clipboard, window.ClipboardItem);
+      setSession(await created);
+      setCopied(await copying);
+    } catch (error) {
+      setStatus(error instanceof SessionClientError && error.status === 429
+        ? "連携の開始回数が上限に達しました。時間をおいてお試しください。"
+        : "連携を開始できませんでした。通信を確認してもう一度お試しください。");
+    } finally {
+      inFlight.current = false;
+      setBusy(null);
+    }
   }
+
   async function end() {
-    if (!session) return;
-    setBusy(true);
+    if (!session || inFlight.current) return;
+    inFlight.current = true;
+    setBusy("end");
+    setShowCredentials(false);
     try {
       await sessionRequest(`/${session.sessionId}`, "DELETE", session.ownerToken);
-      setSession(null); setShowCredentials(false); setCopyFeedback(null); setStatus("連携を終了しました。表示中の設定はそのまま残ります。");
-    } catch (e) {
-      if (e instanceof SessionClientError && e.status === 401) { setSession(null); setStatus("連携は終了済みです。"); }
-      else setStatus("終了処理に失敗しました。再試行してください。");
-    } finally { setBusy(false); }
+    } catch (error) {
+      if (!(error instanceof SessionClientError && error.status === 401)) {
+        setEndError(true);
+        return;
+      }
+    } finally {
+      inFlight.current = false;
+      setBusy(null);
+    }
+    setSession(null);
+    setStatus("連携を終了しました。現在の表示はそのまま残ります。");
   }
-  const instructions = session ? [
-    "このブラウザの衛星シナリオをHTTP APIで操作してください。認証情報は秘密として扱い、URLやログに出さないでください。",
-    `API: ${window.location.origin}/api/sessions/${session.sessionId}`,
-    `Authorization: Bearer ${session.controllerToken}`,
-    `有効期限: ${session.expiresAt}`,
-    `仕様: ${window.location.origin}/ai-api.md`,
-    'まずGETでscenarioとrevisionを取得。PUTに {"expectedRevision":取得したrevision,"operation":...} を送る。',
-    '表示だけの変更: operation={"type":"display","settings":{"whiteBackground":true,"showGraticule":false}}。省略した設定と衛星データは保持されます。対応フィールドは仕様を参照。',
-    'operation: {"type":"replace","scenario":{"satText":"...","constText":"...","gsText":"...","startTime":"ISO UTC Z"}}',
-    'または {"type":"append","section":"satellites|constellation|groundstations","text":"TOML"}、{"type":"remove","section":"...","index":0}、{"type":"clear","section":"..."}。',
-    "GETでapplicationStatusがappliedになったことを確認してください。409の場合はGETし直してください。",
-  ].join("\n") : "";
+
   return (
-    <section className="mb-4 border-t border-line pt-3 text-fg" aria-label="AI連携">
-      <details className="group">
-        <summary className="flex cursor-pointer list-none items-center gap-2 rounded text-xs font-medium text-fg-muted transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
-          <Sparkles className="size-3.5" aria-hidden="true" />
-          AI連携
-          {session && <span className="flex items-center gap-1 text-success"><span className="size-1.5 rounded-full bg-success" aria-hidden="true" />連携中</span>}
-          <span className="ml-auto text-fg-subtle transition-transform group-open:rotate-45" aria-hidden="true">＋</span>
-        </summary>
-        <div className="pt-3">
-          <p className="text-xs leading-relaxed text-fg-muted">
-            {session ? "接続情報をコピーしてAIに貼り付けてください。" : "AIからシナリオと表示設定を操作できます。"}
-          </p>
-          <div className="mt-3">
-            {session ? <>
-              <Button size="sm" variant="outline" className="w-full cursor-pointer" disabled={busy} onClick={async () => {
-                try { await navigator.clipboard.writeText(instructions); setCopyFeedback("copied"); }
-                catch { setShowCredentials(true); setCopyFeedback("manual"); }
-              }}>
-                {copyFeedback === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                {copyFeedback === "copied" ? "コピー済み" : "接続情報をコピー"}
-              </Button>
-              <p role="status" className="mt-2 text-xs text-fg-muted">
-                {copyFeedback === "copied" ? "AIに貼り付けて、変更したい内容を伝えてください。" : copyFeedback === "manual" ? "下の接続情報を選択してコピーしてください。" : "接続情報は秘密として扱ってください。"}
-              </p>
-              <div className="mt-2 flex flex-wrap gap-1">
-                <Button size="sm" variant="ghost" className="cursor-pointer" disabled={busy} aria-expanded={showCredentials} aria-controls="ai-session-credentials" onClick={() => setShowCredentials((v) => !v)}>
-                  {showCredentials ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}{showCredentials ? "情報を隠す" : "情報を表示"}
-                </Button>
-                <Button size="sm" variant="ghost" className="cursor-pointer hover:text-danger" disabled={busy} onClick={() => void end()}>
-                  {busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Unplug aria-hidden="true" />}{busy ? "終了中…" : "連携を終了"}
-                </Button>
-              </div>
-            </> : <Button size="sm" variant="outline" className="cursor-pointer" disabled={busy} onClick={() => void start()}>
-              {busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Sparkles aria-hidden="true" />}{busy ? "開始中…" : "連携を開始"}
-            </Button>}
-          </div>
-          {showCredentials && session && <textarea id="ai-session-credentials" aria-label="AI用の接続情報（秘密）" readOnly value={instructions} onFocus={(e) => e.target.select()} className="mt-3 h-40 w-full rounded-md border border-line-strong bg-sunken p-3 font-mono text-xs text-fg focus-visible:outline-2 focus-visible:outline-info" />}
-          {status && <p role="status" className="mt-2 text-xs leading-relaxed text-fg-muted">{status}</p>}
-          {session && <p className="mt-1 text-xs text-fg-muted">{new Date(session.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}まで有効 · この画面を開いたままお使いください</p>}
-          <details className="mt-3 text-xs text-fg-muted">
-            <summary className="w-fit cursor-pointer rounded hover:text-fg focus-visible:outline-2 focus-visible:outline-info">データの保存と連携の終了について</summary>
-            <p className="mt-2 leading-relaxed">設定は非公開の一時データとして保存され、1時間で自動削除されます。「連携を終了」でも削除できます。ローカル開発時はメモリに保存され、開発サーバーを止めると消えます。終了後も画面の表示は残ります。再読み込みした場合は、もう一度連携を開始してください。</p>
-          </details>
+    <section ref={panel} className="mb-3 space-y-2 border-t border-line pt-3 text-fg" aria-label="AI連携">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-1.5 text-[13px] font-semibold">
+          <Sparkles className="size-4 text-brand-text" aria-hidden />AI連携
+        </h3>
+        {session && (
+          <span className="text-xs text-fg-muted">
+            <time dateTime={session.expiresAt}>{new Date(session.expiresAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}</time> まで有効
+          </span>
+        )}
+      </div>
+
+      {!session && (
+        <p className="text-xs leading-relaxed text-fg-muted">
+          コピーすると今の設定を1時間だけ共有します。AIからの変更は自動で反映されます。
+        </p>
+      )}
+      {session && (
+        <div role="status" className="rounded-lg bg-sunken p-3 text-xs leading-relaxed">
+          {copied ? (
+            <>
+              <p className="flex items-center gap-1.5 font-medium text-success"><Check className="size-4" aria-hidden />コピーしました</p>
+              <p className="mt-1">AIに貼り付けて、変更したい内容を伝えてください。</p>
+              <p className="mt-1 text-fg-muted">例「地球を衛星写真にして、国境線を表示して」</p>
+            </>
+          ) : busy === "copy" ? "コピー中…" : (
+            <>
+              <p>自動コピーできませんでした。再試行するか、手動でコピーしてください。</p>
+              <button type="button" data-slot="button" className="mt-1 min-h-8 text-brand-text underline"
+                aria-expanded={showCredentials} onClick={() => setShowCredentials(!showCredentials)}>
+                {showCredentials ? "接続キーを隠す" : "接続キーを含む文章を表示"}
+              </button>
+              {showCredentials && (
+                <textarea aria-label="AIに貼り付ける文章（秘密）" readOnly value={aiInstructions(origin, session)}
+                  onFocus={event => event.target.select()} onClick={event => event.currentTarget.select()}
+                  className="mt-2 h-28 w-full rounded border border-line-strong bg-raised p-2 font-mono text-xs" />
+              )}
+            </>
+          )}
         </div>
+      )}
+
+      <div className="flex gap-2">
+        <Button size="sm" variant="outline" className="h-10 flex-1 gap-1.5 text-xs" disabled={!!busy} onClick={copy}>
+          {busy === "copy" ? <LoaderCircle className="animate-spin" aria-hidden /> : <Copy aria-hidden />}
+          {busy === "copy" ? "準備中…" : session ? "もう一度コピー" : "AI連携を開始してコピー"}
+        </Button>
+        {session && (
+          <Button size="sm" variant="ghost" className="h-10 gap-1 text-xs hover:text-danger" disabled={!!busy} onClick={end}>
+            <Unplug aria-hidden />{busy === "end" ? "終了中…" : "連携を終了"}
+          </Button>
+        )}
+      </div>
+
+      {session && endError && <p role="alert" className="text-xs text-danger">終了できませんでした。もう一度「連携を終了」を押してください。</p>}
+      {status && <p role="status" className="text-xs leading-relaxed text-fg">{status}</p>}
+      <p className="text-xs leading-relaxed text-fg-muted">
+        {local ? "ローカル版のため、同じPCで動くAIに貼り付けてください。" : "HTTP通信に対応したAIが必要です。"}
+        {session ? "このページを開いたままにしてください。" : "信頼できるAIにだけ共有してください。"}
+      </p>
+      <details className="group text-xs text-fg-muted">
+        <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1 hover:text-fg [&::-webkit-details-marker]:hidden">
+          <ChevronDown className="size-3.5 group-open:rotate-180" aria-hidden />共有の範囲と終了方法
+        </summary>
+        <p className="leading-relaxed">コピーした文章には編集用の秘密のキーが含まれます。連携中のAIの変更は自動で反映され、手元での編集は上書きされることがあります。</p>
+        <p className="mt-1 leading-relaxed">開始時の設定はサーバーに一時保存されます。「連携を終了」で削除し、キーを無効にできます。再読み込みだけでは終了せず、開始から1時間で失効します。</p>
       </details>
     </section>
   );

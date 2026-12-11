@@ -22,7 +22,7 @@ bun install
 bun run dev
 ```
 
-Open [localhost:5173](http://localhost:5173). The development server runs the frontend; local AI session API development requires additional setup.
+Open [localhost:5173](http://localhost:5173). The development server includes the in-memory AI session API. Use a local HTTP-capable agent to connect to localhost.
 
 ```sh
 bun run test       # Bun tests
