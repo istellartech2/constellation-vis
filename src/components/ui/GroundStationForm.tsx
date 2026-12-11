@@ -2,7 +2,7 @@ import type { GroundStationDraft, GroundStationValidationError } from "../../lib
 import { VISIBILITY_MODE_OPTIONS } from "../../lib/groundStationSerializer";
 import type { VisibilityMode } from "../../lib/groundStations";
 import { numericInputValue, parseNumericInput } from "../../lib/numericInput";
-import { Label } from "./label";
+
 
 interface Props {
   station: GroundStationDraft;
@@ -22,7 +22,8 @@ export default function GroundStationForm({ station, index, errors, onChange }: 
 
   return (
     <div className="p-3 space-y-3">
-      <Field label="名前" error={fieldError("name")?.message}>
+      <h4 className="text-sm font-semibold">位置</h4>
+      <Field label="地上局名" error={fieldError("name")?.message}>
         <input
           type="text"
           value={station.name}
@@ -32,7 +33,7 @@ export default function GroundStationForm({ station, index, errors, onChange }: 
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="緯度 (deg)" error={fieldError("latitudeDeg")?.message}>
+        <Field label="緯度（北＋ / 南−）°" error={fieldError("latitudeDeg")?.message}>
           <input
             type="number"
             step="0.0001"
@@ -41,7 +42,7 @@ export default function GroundStationForm({ station, index, errors, onChange }: 
             className={inputCls(!!fieldError("latitudeDeg"))}
           />
         </Field>
-        <Field label="経度 (deg)" error={fieldError("longitudeDeg")?.message}>
+        <Field label="経度（東＋ / 西−）°" error={fieldError("longitudeDeg")?.message}>
           <input
             type="number"
             step="0.0001"
@@ -53,7 +54,7 @@ export default function GroundStationForm({ station, index, errors, onChange }: 
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="高度 (km)" error={fieldError("heightKm")?.message}>
+        <Field label="高度（km）" error={fieldError("heightKm")?.message}>
           <input
             type="number"
             step="0.001"
@@ -62,7 +63,7 @@ export default function GroundStationForm({ station, index, errors, onChange }: 
             className={inputCls(!!fieldError("heightKm"))}
           />
         </Field>
-        <Field label="最低仰角 (deg)" error={fieldError("minElevationDeg")?.message}>
+        <Field label="最低仰角（°）" error={fieldError("minElevationDeg")?.message}>
           <input
             type="number"
             step="0.1"
@@ -73,6 +74,10 @@ export default function GroundStationForm({ station, index, errors, onChange }: 
         </Field>
       </div>
 
+      <h4 className="border-t border-line pt-3 text-sm font-semibold">可視条件</h4>
+      <p className="text-xs leading-relaxed text-fg-muted">{station.visibilityMode === "off_nadir_only" || station.visibilityMode === "and"
+          ? "オフナディア角は、衛星の真下と地上局の方向がなす角です。"
+          : "最低仰角を上げると、地平線に近い衛星を除外します。"}</p>
       <div className="grid grid-cols-2 gap-3">
         <Field label="可視判定モード">
           <select
@@ -90,7 +95,7 @@ export default function GroundStationForm({ station, index, errors, onChange }: 
             ))}
           </select>
         </Field>
-        <Field label="最大オフナディア (deg)" error={fieldError("maxOffNadirDeg")?.message}>
+        <Field label="最大オフナディア角（°）" error={fieldError("maxOffNadirDeg")?.message}>
           <input
             type="number"
             step="0.1"
@@ -118,10 +123,10 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div>
-      <Label className="text-xs text-fg-muted mb-1 block">{label}</Label>
+    <label className="block min-w-0">
+      <span className="text-xs text-fg-muted mb-1 block">{label}</span>
       {children}
-      {error && <div className="text-xs text-danger mt-1">{error}</div>}
-    </div>
+      {error && <span className="block text-xs text-danger mt-1">{error}</span>}
+    </label>
   );
 }

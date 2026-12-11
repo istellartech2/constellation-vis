@@ -115,6 +115,11 @@ export default function ConstellationShellForm({
     <div className="h-full min-h-0 overflow-y-auto max-md:h-auto max-md:overflow-visible xl:overflow-hidden xl:grid xl:grid-cols-[minmax(0,1fr)_18rem]">
       <section aria-label="シェルの設定" className="min-w-0 space-y-5 p-4 xl:overflow-y-auto">
         <ShellFormBanner items={banner} />
+        {derived && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-md bg-brand-soft px-3 py-2 text-xs text-brand-text xl:hidden">
+            {summary.map(item => <span key={item.label}>{item.label} <strong>{item.value}</strong></span>)}
+          </div>
+        )}
         <div className="space-y-1">
           <Label htmlFor={`shell-name-${shell.id}`} className="text-xs text-fg-muted">名前</Label>
           <input
@@ -132,12 +137,12 @@ export default function ConstellationShellForm({
         )}
         {shell.mission_objective && <MissionProvenance shell={shell} onRedesign={onRedesign} />}
         <section className="space-y-3" aria-label="基本設定">
-          <h4 className="text-sm font-medium text-fg">基本設定</h4>
+          <h4 className="text-sm font-medium text-fg">軌道と衛星の配置</h4>
           <PatternFieldGroup pattern={pattern} group="basic" shell={shell} shellIndex={shellIndex}
             errors={errors} derived={derived} onChange={onChange} />
           {rgtInBasic && <div className="rounded border border-line bg-sunken p-3">{rgtSection}</div>}
         </section>
-        <CollapsibleSubsection title="詳細設定・故障モデル">
+        <CollapsibleSubsection title="軌道の詳細・故障モデル">
           <PatternFieldGroup pattern={pattern} group="advanced" shell={shell} shellIndex={shellIndex}
             errors={errors} derived={derived} onChange={onChange} />
           <div className="pt-1">
@@ -152,14 +157,14 @@ export default function ConstellationShellForm({
 
       <aside aria-label="シェルの計算結果" className="min-w-0 border-t xl:border-t-0 xl:border-l border-line bg-sunken p-4 space-y-4 xl:overflow-y-auto">
         <div>
-          <h3 className="text-sm font-semibold text-fg">計算結果</h3>
-          <p className="mt-1 text-xs text-fg-muted">入力から自動計算・3D ビューへの反映前</p>
+          <h3 className="text-sm font-semibold text-fg">配置のプレビュー</h3>
+          <p className="mt-1 text-xs text-fg-muted">入力に合わせて自動更新します</p>
         </div>
         {derived ? (
           <>
             <dl className="grid grid-cols-2 gap-2">
               {summary.map((item) => (
-                <div key={item.label} className="rounded-lg border border-line bg-sunken p-3">
+                <div key={item.label} className="rounded-lg border border-line bg-raised p-3">
                   <dt className="text-xs text-fg-muted">{item.label}</dt>
                   <dd className="mt-1 text-base font-semibold text-fg tabular-nums">{item.value}</dd>
                 </div>

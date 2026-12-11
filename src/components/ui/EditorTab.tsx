@@ -1,10 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { Button } from "./button";
-import { cn } from "../../lib/utils";
 import {
   Save,
   FolderOpen,
-  Globe,
   Satellite,
   Layers,
   MapPin,
@@ -15,7 +13,6 @@ import {
   FileCog,
   Check,
   Plus,
-  Database,
   ChevronRight,
 } from "lucide-react";
 import ConstellationEditorDialog from "./ConstellationEditorDialog";
@@ -106,10 +103,10 @@ function joinNames(names: string[], max = 3): string {
 }
 
 /** Item count plus a chevron: the row opens that item's editor. */
-function EditBadge({ count }: { count: number }) {
+function EditBadge({ count, unit }: { count: number; unit: string }) {
   return (
     <span className="flex items-center gap-1 text-fg-muted">
-      <CountBadge value={count} />
+      <CountBadge value={count} unit={unit} />
       <ChevronRight className="h-4 w-4" aria-hidden="true" />
     </span>
   );
@@ -182,6 +179,7 @@ export default function EditorTab({
   const clearAllAction = (
     <button
       type="button"
+      data-slot="button"
       onClick={() => setClearOpen(true)}
       className="flex items-center gap-1 text-[11px] text-fg-muted hover:text-danger transition-colors px-1.5 py-0.5 rounded"
       title="エディタの衛星・コンステレーション・地上局をすべて削除（表示レイヤーは残ります）"
@@ -193,38 +191,37 @@ export default function EditorTab({
 
   return (
     <>
-      <NoticeDialog open={clearOpen} onClose={() => setClearOpen(false)} title="すべて削除しますか？" description="衛星・コンステレーション・地上局の編集内容を削除します。3Dビューにもすぐ反映します。表示レイヤーは残ります（レイヤーごとに削除できます）。" confirmLabel="すべて削除" onConfirm={onClearAll} destructive />
-      <PanelSection title="シミュレーション対象" icon={<Pencil />} action={clearAllAction}>
+      <NoticeDialog open={clearOpen} onClose={() => setClearOpen(false)} title="すべて削除しますか？" description="衛星・コンステレーション・地上局の編集内容を削除します。3Dビューにもすぐ反映します。表示レイヤーは残ります（レイヤーごとに削除できます）。" initialFocus="cancel" confirmLabel="すべて削除" onConfirm={onClearAll} destructive />
+      <PanelSection title="シミュレーション対象" icon={<Pencil />} action={satCount + shellCount + gsCount > 0 && clearAllAction}>
         <EntryButton
           icon={<Satellite className="h-4 w-4" />}
           title="衛星"
-          subtitle={satCount > 0 ? satSummary : "未登録 · クリックして追加"}
+          subtitle={satCount > 0 ? satSummary : "軌道要素・TLE・静止衛星・編隊を追加"}
           onClick={() => setSatEditorOpen(true)}
-          badge={<EditBadge count={satCount} />}
+          badge={<EditBadge count={satCount} unit="件" />}
         />
         <EntryButton
           icon={<Layers className="h-4 w-4" />}
           title="コンステレーション"
-          subtitle={shellCount > 0 ? constSummary : "未登録 · クリックして追加"}
+          subtitle={shellCount > 0 ? constSummary : "衛星の配置を設計・追加"}
           onClick={() => setConstEditorOpen(true)}
-          badge={<EditBadge count={shellCount} />}
+          badge={<EditBadge count={shellCount} unit="層" />}
         />
         <EntryButton
           icon={<MapPin className="h-4 w-4" />}
           title="地上局"
-          subtitle={gsCount > 0 ? gsSummary : "未登録 · クリックして追加"}
+          subtitle={gsCount > 0 ? gsSummary : "地図や都市名から追加"}
           onClick={() => setGsEditorOpen(true)}
-          badge={<EditBadge count={gsCount} />}
+          badge={<EditBadge count={gsCount} unit="局" />}
         />
         <Button
           variant="outline"
-          className="w-full h-9 gap-2 bg-raised hover:bg-raised-hover border-2 border-line-strong hover:border-brand text-fg"
+          className="w-full h-9 gap-2 bg-brand-soft hover:bg-brand-soft border-brand/30 hover:border-brand text-brand-text"
           onClick={onImportClick}
           title="CelesTrak・ITU申請・TLE/OMMファイル・合成カタログ"
         >
           <Plus className="h-4 w-4" />
           外部データを追加
-          <span className="flex items-center gap-1 text-fg-subtle" aria-hidden="true"><Globe className="h-3 w-3" /><Database className="h-3 w-3" /></span>
         </Button>
       </PanelSection>
 
@@ -234,22 +231,40 @@ export default function EditorTab({
         </PanelSection>
       )}
 
-      <PanelSection title="開始時刻" icon={<Clock />}>
+      <PanelSection title="開始時刻（UTC）" icon={<Clock />}>
         <input
+          aria-label="開始時刻（UTC）"
           type="datetime-local"
           step="0.001"
           value={startText}
           onChange={(e) => onStartTextChange(e.target.value)}
-          className="w-full text-sm bg-sunken border-2 border-line-strong text-fg rounded px-2 py-1 focus:border-brand focus:ring-1 focus:ring-brand/20 outline-none"
+          className="w-full text-sm bg-sunken border border-line-strong text-fg rounded px-2 py-1 focus:border-brand focus:ring-1 focus:ring-brand/20 outline-none"
         />
-        <p className="text-[11px] text-fg-muted">UTC で指定します。変更後は「3D ビューに反映」を押してください。</p>
+        {Number.isFinite(Date.parse(startText + "Z")) && (
+          <p className="text-xs tabular-nums text-fg-muted">
+            日本時間 {new Date(startText + "Z").toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", hour12: false })}
+          </p>
+        )}
       </PanelSection>
+      {pending ? (
+        <div className="flex items-center gap-2 rounded-lg border border-brand/40 bg-brand-soft px-3 py-2" role="status">
+          <span className="flex-1 text-xs text-fg">変更は未反映です</span>
+          <Button onClick={onUpdate} className="h-8 shrink-0 gap-1.5 bg-brand px-3 text-xs font-semibold text-brand-fg hover:bg-brand-hover">
+            <RefreshCw className="h-3.5 w-3.5" />
+            3D ビューに反映
+          </Button>
+        </div>
+      ) : updateFeedback === "success" && (
+        <p className="flex items-center gap-1.5 text-xs text-success" role="status">
+          <Check className="size-4" />3D ビューに反映しました
+        </p>
+      )}
 
       <PanelSection title="設定ファイル" icon={<FileCog />}>
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant="outline"
-            className="w-full h-9 gap-2 bg-raised border-2 border-line-strong text-fg hover:bg-raised-hover hover:border-brand font-medium"
+            className="w-full h-9 gap-2 bg-raised border border-line-strong text-fg hover:bg-raised-hover hover:border-brand font-medium"
             onClick={onSaveBundle}
           >
             <Save className="h-4 w-4" />
@@ -257,7 +272,7 @@ export default function EditorTab({
           </Button>
           <Button
             variant="outline"
-            className="w-full h-9 gap-2 bg-raised border-2 border-line-strong text-fg hover:bg-raised-hover hover:border-brand font-medium"
+            className="w-full h-9 gap-2 bg-raised border border-line-strong text-fg hover:bg-raised-hover hover:border-brand font-medium"
             onClick={() => bundleInputRef.current?.click()}
           >
             <FolderOpen className="h-4 w-4" />
@@ -276,21 +291,6 @@ export default function EditorTab({
           />
         </div>
       </PanelSection>
-
-      {pending ? (
-        <div className="flex items-center gap-2 rounded-lg border border-brand/40 bg-brand-soft px-3 py-2" role="status">
-          <span className="flex-1 text-xs text-fg">3D ビューに未反映の変更があります</span>
-          <Button onClick={onUpdate} className="h-8 shrink-0 gap-1.5 bg-brand px-3 text-xs font-semibold text-brand-fg hover:bg-brand-hover">
-            <RefreshCw className="h-3.5 w-3.5" />
-            3D ビューに反映
-          </Button>
-        </div>
-      ) : (
-        <p className={cn("flex items-center gap-1.5 px-1 text-[11px] transition-colors", updateFeedback === "success" ? "text-success" : "text-fg-subtle")} role="status">
-          <Check className="h-3.5 w-3.5" />
-          {updateFeedback === "success" ? "3D ビューに反映しました" : "各エディタで「保存して反映」を押すと 3D ビューへ反映されます"}
-        </p>
-      )}
 
       <ConstellationEditorDialog
         open={constEditorOpen}

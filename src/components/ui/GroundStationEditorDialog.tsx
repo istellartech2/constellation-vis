@@ -179,7 +179,7 @@ export default function GroundStationEditorDialog({
       onClose={onClose}
       icon={<MapPin />}
       title="地上局"
-      description="一覧から地上局を選んで位置と可視条件を編集します。地図をクリックすると選択中の地上局を移動できます。"
+      description="地図で位置を指定するか、緯度と経度を入力します。最低仰角で衛星が見える範囲を調整します。"
       footer={<EditorDialogFooter errors={errors.map((e) => e.message)} onCancel={onClose} onApply={handleApply} />}
     >
       <EditorSplitBody
@@ -207,17 +207,17 @@ export default function GroundStationEditorDialog({
           scroll={false}
         >
           {selected && (
-            <>
-              <div className="shrink-0 md:max-h-[45%] md:overflow-y-auto border-b border-line-strong">
+            <div className="flex min-h-0 flex-1 flex-col md:overflow-auto lg:flex-row">
+              <div className="shrink-0 border-line md:max-h-[50%] md:overflow-y-auto lg:max-h-none lg:w-[46%] lg:border-r">
                 <GroundStationForm station={selected} index={selectedIndex} errors={errors} onChange={handleChange} />
               </div>
-              <div className="relative min-h-[280px] flex-1 max-md:h-[280px] max-md:flex-none">
+              <div className="relative min-h-[200px] flex-1 max-md:h-[280px] max-md:flex-none">
                 <div className="pointer-events-none absolute top-2 left-14 z-[1000] rounded bg-sunken px-2 py-1 text-xs text-fg max-md:right-2">
-                  地図クリックで「{selected.name || "(無名)"}」の位置を移動
+                  地図を押して「{selected.name || "(無名)"}」の位置を移動
                 </div>
                 <GroundStationMap stations={stations} selectedId={selectedId} onMapClick={handleMapClick} onSelect={setSelectedId} />
               </div>
-            </>
+            </div>
           )}
         </EditorDetailPane>
       </EditorSplitBody>

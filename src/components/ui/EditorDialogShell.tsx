@@ -27,15 +27,16 @@ export default function EditorDialogShell({ open, onClose, icon, title, descript
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent
         className="!w-[94vw] !max-w-7xl h-[90dvh] max-h-[90dvh] overflow-hidden max-md:overflow-hidden max-md:h-[100dvh] max-md:rounded-none max-md:border-0 flex flex-col gap-3 bg-surface-solid text-fg"
+        onInteractOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={onEscapeKeyDown}
       >
-        <DialogHeader className="max-md:pr-10">
+        <DialogHeader className="pr-10 text-left">
           <DialogTitle className="flex items-center gap-2 text-fg">
             {leading}
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand-text [&>svg]:h-4 [&>svg]:w-4">{icon}</span>
             <span>{title}</span>
           </DialogTitle>
-          <DialogDescription className="text-left text-xs text-fg-muted">{description}</DialogDescription>
+          <DialogDescription className="text-left text-xs text-fg-muted max-md:sr-only">{description}</DialogDescription>
         </DialogHeader>
         {children}
         {footer}
@@ -48,7 +49,7 @@ export default function EditorDialogShell({ open, onClose, icon, title, descript
 export function EditorSplitBody({ list, children }: { list: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-line-strong max-md:overflow-y-auto max-md:overscroll-contain md:flex-row">
-      <div className="shrink-0 border-line-strong bg-surface-solid max-md:border-b md:w-64 md:border-r">{list}</div>
+      <div className="shrink-0 border-line-strong bg-surface-solid max-md:border-b md:w-64 md:border-r md:overflow-y-auto">{list}</div>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-raised max-md:flex-none">{children}</div>
     </div>
   );
@@ -99,9 +100,9 @@ export function EditorDialogFooter({ errors, onCancel, onApply }: FooterProps) {
     <DialogFooter className="shrink-0 border-t border-line pt-3 sm:items-center max-md:flex-row max-md:flex-wrap max-md:gap-2">
       <p role={blocked ? "alert" : undefined} className={cn("flex min-w-0 items-start gap-1.5 text-xs sm:mr-auto max-md:basis-full", blocked ? "text-danger" : "text-fg-muted")}>
         {blocked && <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" />}
-        <span className="min-w-0">
+        <span className={cn("min-w-0", !blocked && "max-md:hidden")}>
           {blocked
-            ? `入力エラー ${errors.length} 件: ${errors[0]}`
+            ? `入力エラー ${errors.length} 件  ${errors[0]}`
             : "保存するとすぐに 3D ビューへ反映します。"}
         </span>
       </p>

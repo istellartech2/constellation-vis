@@ -1,3 +1,4 @@
+import { pastedTlePair } from "../../lib/tlePaste";
 import { useCallback, useMemo, useState } from "react";
 import { FileText, Globe, Orbit, Rows3, Satellite } from "lucide-react";
 import { Button } from "./button";
@@ -101,7 +102,7 @@ function shortSummary(entry: SatelliteEditorEntry, chiefName?: string): string {
 
 function summaryForEntry(entry: SatelliteEditorEntry, chiefName?: string): string {
   if (entry.kind === "manual") {
-    if (entry.type === "tle") return "2行 TLE（Line 1 / Line 2）をそのまま使って軌道を計算します。";
+    if (entry.type === "tle") return "1行目に TLE を2行まとめて貼り付けると、自動で分けて入力します。";
     if (entry.type === "geo") {
       const geo = entry.geo;
       if (!geo) return "経度を入力して静止衛星を配置します。";
@@ -257,7 +258,7 @@ export default function SatelliteTomlEditorDialog({ open, satText, stationNames 
       onClose={onClose}
       icon={<Satellite />}
       title="衛星"
-      description="一覧から衛星を選んで軌道を編集します。上のボタンで入力方式を選んで追加できます。"
+      description="衛星を選んで軌道を編集します。新しく追加するには入力方式を選びます。"
       footer={<EditorDialogFooter errors={errors.map((e) => e.message)} onCancel={onClose} onApply={handleSave} />}
     >
       <EditorSplitBody
@@ -267,6 +268,7 @@ export default function SatelliteTomlEditorDialog({ open, satText, stationNames 
             items={config.entries.map((entry, index) => ({
               id: entry.id,
               title: getEntryDisplayName(entry, index),
+              searchKey: entry.kind === "manual" ? String(entry.type === "geo" ? entry.geo?.satnum ?? "" : entry.elements?.satnum ?? "") : undefined,
               subtitle: shortSummary(entry, chiefNameOf(entry)),
               badge: kindBadge(entry),
               issue: hasEntryError(errors, index) ? "error" : undefined,
@@ -283,7 +285,7 @@ export default function SatelliteTomlEditorDialog({ open, satText, stationNames 
           title={selectedEntry ? getEntryDisplayName(selectedEntry, selectedIndex) : null}
           badge={selectedEntry && kindBadge(selectedEntry)}
           summary={selectedEntry ? summaryForEntry(selectedEntry, chiefNameOf(selectedEntry)) : undefined}
-          emptyText={config.entries.length === 0 ? "左上のボタンから最初の衛星を追加してください" : "一覧から衛星を選択してください"}
+          emptyText={config.entries.length === 0 ? "「衛星を追加」で入力方式を選んでください" : "一覧から衛星を選択してください"}
         >
           {selectedEntry?.kind === "manual" && (
             <ManualEntryForm entry={selectedEntry} index={selectedIndex} errors={errors} onChange={(updater) => updateSelectedEntry((entry) => updater(entry as ManualSatelliteEntry))} />
@@ -388,10 +390,10 @@ function ManualEntryForm({
   const elements = entry.elements ?? createDefaultManualEntry().elements;
   return (
     <div className="space-y-4 p-4">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <Label className="text-xs text-fg-muted">入力方式</Label>
-          <select value={entry.type} onChange={(e) => onChange((current) => changeManualType(current, e.target.value as ManualSatelliteEntry["type"], elements))} className="w-full rounded border border-line-strong bg-sunken px-2 py-1.5 text-sm text-fg">
+          <select aria-label="入力方式" value={entry.type} onChange={(e) => onChange((current) => changeManualType(current, e.target.value as ManualSatelliteEntry["type"], elements))} className="w-full rounded border border-line-strong bg-sunken px-2 py-1.5 text-sm text-fg">
             <option value="elements">軌道要素</option>
             <option value="geo">静止軌道 (経度指定)</option>
             <option value="tle">TLE</option>
@@ -399,33 +401,41 @@ function ManualEntryForm({
         </div>
         <div className="space-y-1">
           <Label className="text-xs text-fg-muted">表示名</Label>
-          <input type="text" value={entry.name ?? ""} onChange={(e) => onChange((current) => ({ ...current, name: e.target.value, meta: { ...current.meta, objectName: e.target.value || undefined } }))} className="w-full rounded border border-line-strong bg-sunken px-2 py-1.5 text-sm text-fg" />
+          <input aria-label="表示名" placeholder="例 ISS" type="text" value={entry.name ?? ""} onChange={(e) => onChange((current) => ({ ...current, name: e.target.value, meta: { ...current.meta, objectName: e.target.value || undefined } }))} className="w-full rounded border border-line-strong bg-sunken px-2 py-1.5 text-sm text-fg" />
         </div>
       </div>
       {entry.type === "tle" ? (
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-xs text-fg-muted">TLE Line 1</Label>
-            <textarea value={entry.tle?.line1 ?? ""} onChange={(e) => onChange((current) => ({ ...current, tle: { line1: e.target.value, line2: current.tle?.line2 ?? "" } }))} className="min-h-20 w-full rounded border border-line-strong bg-sunken px-2 py-2 text-xs font-mono text-fg" />
+            <Label className="text-xs text-fg-muted">TLE 1行目</Label>
+            <textarea aria-label="TLE 1行目" placeholder="1 …" spellCheck={false}
+              onPaste={(e) => {
+                const tle = pastedTlePair(e.clipboardData.getData("text/plain"));
+                if (tle) {
+                  e.preventDefault();
+                  onChange(current => ({ ...current, tle }));
+                }
+              }}
+              value={entry.tle?.line1 ?? ""} onChange={(e) => onChange((current) => ({ ...current, tle: { line1: e.target.value, line2: current.tle?.line2 ?? "" } }))} className="min-h-20 w-full rounded border border-line-strong bg-sunken px-2 py-2 text-xs font-mono text-fg" />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs text-fg-muted">TLE Line 2</Label>
-            <textarea value={entry.tle?.line2 ?? ""} onChange={(e) => onChange((current) => ({ ...current, tle: { line1: current.tle?.line1 ?? "", line2: e.target.value } }))} className="min-h-20 w-full rounded border border-line-strong bg-sunken px-2 py-2 text-xs font-mono text-fg" />
+            <Label className="text-xs text-fg-muted">TLE 2行目</Label>
+            <textarea aria-label="TLE 2行目" placeholder="2 …" spellCheck={false} value={entry.tle?.line2 ?? ""} onChange={(e) => onChange((current) => ({ ...current, tle: { line1: current.tle?.line1 ?? "", line2: e.target.value } }))} className="min-h-20 w-full rounded border border-line-strong bg-sunken px-2 py-2 text-xs font-mono text-fg" />
             {errorForField(errors, index, "tle") && <p className="text-xs text-danger">{errorForField(errors, index, "tle")}</p>}
           </div>
         </div>
       ) : entry.type === "geo" ? (
         <GeoEntryForm entry={entry} index={index} errors={errors} onChange={onChange} />
       ) : (
-        <div className="grid grid-cols-2 gap-3">
-          <NumberField label="衛星番号 satnum" value={elements.satnum} integer onChange={(value) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), satnum: value } }))} error={errorForField(errors, index, "elements.satnum")} />
-          <DateField label="エポック epoch [UTC]" value={elements.epoch} onChange={(date) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), epoch: date ?? elements.epoch } }))} />
-          <NumberField label="長半径 semiMajorAxis [km]" value={elements.semiMajorAxisKm} onChange={(value) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), semiMajorAxisKm: value } }))} error={errorForField(errors, index, "elements.semiMajorAxisKm")} />
-          <NumberField label="離心率 eccentricity [-]" value={elements.eccentricity} onChange={(value) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), eccentricity: value } }))} error={errorForField(errors, index, "elements.eccentricity")} />
-          <NumberField label="軌道傾斜角 inclination [deg]" value={elements.inclinationDeg} onChange={(value) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), inclinationDeg: value } }))} />
-          <NumberField label="昇交点赤経 RAAN [deg]" value={elements.raanDeg} onChange={(value) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), raanDeg: value } }))} />
-          <NumberField label="近地点引数 argument of perigee [deg]" value={elements.argPerigeeDeg} onChange={(value) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), argPerigeeDeg: value } }))} />
-          <NumberField label="平均近点角 mean anomaly [deg]" value={elements.meanAnomalyDeg} onChange={(value) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), meanAnomalyDeg: value } }))} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <NumberField label="衛星番号" value={elements.satnum} integer onChange={(value) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), satnum: value } }))} error={errorForField(errors, index, "elements.satnum")} />
+          <DateField label="基準時刻（UTC）" value={elements.epoch} onChange={(date) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), epoch: date ?? elements.epoch } }))} />
+          <NumberField label="軌道長半径（km）" value={elements.semiMajorAxisKm} onChange={(value) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), semiMajorAxisKm: value } }))} error={errorForField(errors, index, "elements.semiMajorAxisKm")} />
+          <NumberField label="離心率" value={elements.eccentricity} onChange={(value) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), eccentricity: value } }))} error={errorForField(errors, index, "elements.eccentricity")} />
+          <NumberField label="軌道傾斜角（°）" value={elements.inclinationDeg} onChange={(value) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), inclinationDeg: value } }))} />
+          <NumberField label="昇交点赤経 RAAN（°）" value={elements.raanDeg} onChange={(value) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), raanDeg: value } }))} />
+          <NumberField label="近地点引数（°）" value={elements.argPerigeeDeg} onChange={(value) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), argPerigeeDeg: value } }))} />
+          <NumberField label="平均近点角（°）" value={elements.meanAnomalyDeg} onChange={(value) => onChange((current) => ({ ...current, elements: { ...(current.elements ?? elements), meanAnomalyDeg: value } }))} />
         </div>
       )}
     </div>
@@ -454,18 +464,18 @@ function GeoEntryForm({
       <div className="rounded-md border border-info/40 bg-info-soft px-3 py-2 text-xs text-info">
         経度を入力するだけで静止軌道（円・赤道・高度約 {(GEO_SEMI_MAJOR_AXIS_KM - EARTH_RADIUS_EQUATOR_KM).toFixed(0)} km）の軌道要素を自動生成します。東経を正、西経を負で入力してください。
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <NumberField label="経度 longitude [deg]（東経+ / 西経-）" value={geo.longitudeDeg} onChange={(value) => updateGeo({ longitudeDeg: value })} error={errorForField(errors, index, "geo.longitudeDeg")} />
-        <NumberField label="衛星番号 satnum" value={geo.satnum} integer onChange={(value) => updateGeo({ satnum: value })} error={errorForField(errors, index, "geo.satnum")} />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <NumberField label="経度（東＋ / 西−）°" value={geo.longitudeDeg} onChange={(value) => updateGeo({ longitudeDeg: value })} error={errorForField(errors, index, "geo.longitudeDeg")} />
+        <NumberField label="衛星番号" value={geo.satnum} integer onChange={(value) => updateGeo({ satnum: value })} error={errorForField(errors, index, "geo.satnum")} />
       </div>
 
       <button type="button" onClick={() => setShowAdvanced((value) => !value)} className="text-xs text-brand-text hover:text-brand-text">
         {showAdvanced ? "詳細設定を隠す" : "詳細設定を表示（傾斜角・エポック）"}
       </button>
       {showAdvanced && (
-        <div className="grid grid-cols-2 gap-3">
-          <NumberField label="軌道傾斜角 inclination [deg]" description="0 で静止軌道。>0 で傾斜同期（8の字）軌道。" value={geo.inclinationDeg} onChange={(value) => updateGeo({ inclinationDeg: value })} error={errorForField(errors, index, "geo.inclinationDeg")} />
-          <DateField label="エポック epoch [UTC]" value={geo.epoch} onChange={(date) => updateGeo({ epoch: date ?? geo.epoch })} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <NumberField label="軌道傾斜角（°）" description="0 で静止軌道。>0 で傾斜同期（8の字）軌道。" value={geo.inclinationDeg} onChange={(value) => updateGeo({ inclinationDeg: value })} error={errorForField(errors, index, "geo.inclinationDeg")} />
+          <DateField label="基準時刻（UTC）" value={geo.epoch} onChange={(date) => updateGeo({ epoch: date ?? geo.epoch })} />
         </div>
       )}
 
@@ -498,7 +508,7 @@ function FormationEntryForm({
 
   return (
     <div className="space-y-4 p-4">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <Label className="text-xs text-fg-muted">編隊名</Label>
           <input type="text" value={entry.name} onChange={(e) => onChange((current) => ({ ...current, name: e.target.value }))} className="w-full rounded border border-line-strong bg-sunken px-2 py-1.5 text-sm text-fg" />
@@ -559,7 +569,7 @@ function CustomFormationFields({ entry, index, errors, onChange }: { entry: Extr
   return (
     <div className="space-y-4">
       <div className="rounded-md border border-line bg-sunken px-3 py-2 text-xs text-fg-muted">custom は汎用入力です。複数 deputy にしても自動で特定編隊の意味づけは行いません。</div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <NumberField label="deputy 数" value={entry.deputyCount} integer onChange={(value) => onChange((current) => ({ ...(current as CustomFormationEntry), deputyCount: value }))} error={errorForField(errors, index, "deputyCount")} />
         <div className="space-y-1">
           <Label className="text-xs text-fg-muted">入力モード</Label>
@@ -570,7 +580,7 @@ function CustomFormationFields({ entry, index, errors, onChange }: { entry: Extr
         </div>
       </div>
       {entry.relativeModel === "roe" ? (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <NumberField label="Δa [km]" value={entry.roe.deltaAkm} onChange={(value) => onChange((current) => ({ ...(current as CustomFormationEntry), roe: { ...entry.roe, deltaAkm: value } }))} />
           <NumberField label="Δλ [deg]" value={entry.roe.deltaLambdaDeg} onChange={(value) => onChange((current) => ({ ...(current as CustomFormationEntry), roe: { ...entry.roe, deltaLambdaDeg: value } }))} />
           <NumberField label="Δe_x [-]" value={entry.roe.deltaEx} onChange={(value) => onChange((current) => ({ ...(current as CustomFormationEntry), roe: { ...entry.roe, deltaEx: value } }))} />
@@ -579,7 +589,7 @@ function CustomFormationFields({ entry, index, errors, onChange }: { entry: Extr
           <NumberField label="Δi_y [deg]" value={entry.roe.deltaIyDeg} onChange={(value) => onChange((current) => ({ ...(current as CustomFormationEntry), roe: { ...entry.roe, deltaIyDeg: value } }))} />
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <NumberField label="半径方向 radial [km]" value={entry.relativeState.radialKm} onChange={(value) => onChange((current) => ({ ...(current as CustomFormationEntry), relativeState: { ...entry.relativeState, radialKm: value } }))} />
           <NumberField label="進行方向 along-track [km]" value={entry.relativeState.alongTrackKm} onChange={(value) => onChange((current) => ({ ...(current as CustomFormationEntry), relativeState: { ...entry.relativeState, alongTrackKm: value } }))} />
           <NumberField label="面外方向 cross-track [km]" value={entry.relativeState.crossTrackKm} onChange={(value) => onChange((current) => ({ ...(current as CustomFormationEntry), relativeState: { ...entry.relativeState, crossTrackKm: value } }))} />
@@ -592,7 +602,7 @@ function CustomFormationFields({ entry, index, errors, onChange }: { entry: Extr
 
 function AlongTrackFields({ entry, index, errors, onChange }: { entry: Extract<FormationSatelliteEntry, { formationMode: "alongTrack" }>; index: number; errors: SatelliteEditorValidationError[]; onChange: (updater: (entry: FormationSatelliteEntry) => FormationSatelliteEntry) => void; }) {
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <NumberField label="列をなす deputy 数" value={entry.deputyCount} integer onChange={(value) => onChange((current) => ({ ...(current as AlongTrackFormationEntry), deputyCount: value }))} error={errorForField(errors, index, "deputyCount")} />
       <NumberField label="衛星間隔 spacing [km]" value={entry.spacingKm} onChange={(value) => onChange((current) => ({ ...(current as AlongTrackFormationEntry), spacingKm: value }))} />
       <StaticField label="配置" value="chief を中心に対称配置" />
@@ -603,7 +613,7 @@ function AlongTrackFields({ entry, index, errors, onChange }: { entry: Extract<F
 
 function NmcFields({ entry, onChange }: { entry: Extract<FormationSatelliteEntry, { formationMode: "nmc" }>; onChange: (updater: (entry: FormationSatelliteEntry) => FormationSatelliteEntry) => void; }) {
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <NumberField label="大きさ size [km]" description="半径方向の基準サイズです。" value={entry.sizeKm} onChange={(value) => onChange((current) => ({ ...(current as NmcFormationEntry), sizeKm: value }))} />
       <NumberField label="楕円の向き orientation [deg]" value={entry.orientationDeg} onChange={(value) => onChange((current) => ({ ...(current as NmcFormationEntry), orientationDeg: value }))} />
       <CheckboxField label="equidistant にする" checked={entry.equidistant} onChange={(checked) => onChange((current) => ({ ...(current as NmcFormationEntry), equidistant: checked }))} />
@@ -616,7 +626,7 @@ function NmcFields({ entry, onChange }: { entry: Extract<FormationSatelliteEntry
 
 function CrossTrackPendulumFields({ entry, onChange }: { entry: Extract<FormationSatelliteEntry, { formationMode: "crossTrackPendulum" }>; onChange: (updater: (entry: FormationSatelliteEntry) => FormationSatelliteEntry) => void; }) {
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <NumberField label="振れ幅 amplitude [km]" value={entry.amplitudeKm} onChange={(value) => onChange((current) => ({ ...(current as CrossTrackPendulumFormationEntry), amplitudeKm: value }))} />
       <NumberField label="位相 phase [deg]" value={entry.phaseOffsetDeg} onChange={(value) => onChange((current) => ({ ...(current as CrossTrackPendulumFormationEntry), phaseOffsetDeg: value }))} />
       <SelectField label="面外の向き" value={entry.side} onChange={(value) => onChange((current) => ({ ...(current as CrossTrackPendulumFormationEntry), side: value as CrossTrackSide }))} options={[["north", "north"], ["south", "south"]]} />
@@ -626,7 +636,7 @@ function CrossTrackPendulumFields({ entry, onChange }: { entry: Extract<Formatio
 
 function HelixFields({ entry, index, errors, onChange }: { entry: Extract<FormationSatelliteEntry, { formationMode: "helix" }>; index: number; errors: SatelliteEditorValidationError[]; onChange: (updater: (entry: FormationSatelliteEntry) => FormationSatelliteEntry) => void; }) {
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <NumberField label="衛星数 deputyCount" value={entry.deputyCount} integer onChange={(value) => onChange((current) => ({ ...(current as HelixFormationEntry), deputyCount: value }))} error={errorForField(errors, index, "deputyCount")} />
       <NumberField label="周回半径 radius [km]" value={entry.radiusKm} onChange={(value) => onChange((current) => ({ ...(current as HelixFormationEntry), radiusKm: value }))} />
       <NumberField label="1衛星ごとの進行方向ピッチ [km]" value={entry.pitchKm} onChange={(value) => onChange((current) => ({ ...(current as HelixFormationEntry), pitchKm: value }))} />
@@ -642,7 +652,7 @@ function GcoFields({ entry, index, errors, onChange }: { entry: Extract<Formatio
       <div className="rounded-md border border-info/40 bg-info-soft px-3 py-2 text-xs text-info">
         GCO は General Circular Orbit、別名 record-disk 軌道です。各 deputy は chief からほぼ一定距離を保ちながら円運動し、半径方向と面外方向は `z = √3 x` の関係になります。
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <NumberField label="衛星数 deputyCount" description="record-disk 上に等角度で並べる deputy の数です。" value={entry.deputyCount} integer onChange={(value) => onChange((current) => ({ ...(current as GcoFormationEntry), deputyCount: value }))} error={errorForField(errors, index, "deputyCount")} />
         <NumberField label="chief からの一定距離 ρ [km]" description="各 deputy が chief の周りを回る代表半径です。" value={entry.radiusKm} onChange={(value) => onChange((current) => ({ ...(current as GcoFormationEntry), radiusKm: value }))} />
         <NumberField label="開始位相 phase [deg]" description="record-disk 上の最初の deputy の角度です。" value={entry.phaseOffsetDeg} onChange={(value) => onChange((current) => ({ ...(current as GcoFormationEntry), phaseOffsetDeg: value }))} />

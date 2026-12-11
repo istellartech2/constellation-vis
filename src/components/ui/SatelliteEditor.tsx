@@ -494,8 +494,11 @@ export default function SatelliteEditor({
           <Menu className="h-5 w-5" />
         </button>
       )}
-      <div
-        className={`side-panel ${open ? "" : "closed"} ${sheet.snap === "full" ? "sheet-full" : ""} ${
+      <Tabs
+        value={tab}
+        onValueChange={(value) => setTab(value as typeof tab)}
+        inert={!open}
+        className={`side-panel gap-0 ${open ? "" : "closed"} ${sheet.snap === "full" ? "sheet-full" : ""} ${
           sheet.dragOffset !== null ? "sheet-dragging" : ""
         }`}
         style={
@@ -514,18 +517,14 @@ export default function SatelliteEditor({
           />
         </div>
         <div className="side-panel-header" {...sheet.handleProps}>
-          <Tabs
-            value={tab}
-            onValueChange={(value) => setTab(value as "editor" | "analysis" | "option" | "isl")}
-            className="flex-1 min-w-0"
-          >
-            <TabsList className="grid w-full grid-cols-4 h-9">
-              <TabsTrigger value="editor" className="text-[13px]">シナリオ</TabsTrigger>
-              <TabsTrigger value="isl" className="text-[13px]">通信</TabsTrigger>
-              <TabsTrigger value="analysis" className="text-[13px]">解析</TabsTrigger>
-              <TabsTrigger value="option" className="text-[13px]">表示</TabsTrigger>
+          <div className="min-w-0 flex-1">
+            <TabsList aria-label="メニュー" className="grid w-full grid-cols-[1.4fr_1fr_1fr_1fr] h-10">
+              <TabsTrigger value="editor" className="min-w-0 px-0 text-[13px] data-[state=active]:text-brand-text">シナリオ</TabsTrigger>
+              <TabsTrigger value="isl" className="min-w-0 px-0 text-[13px] data-[state=active]:text-brand-text">通信</TabsTrigger>
+              <TabsTrigger value="analysis" className="min-w-0 px-0 text-[13px] data-[state=active]:text-brand-text">解析</TabsTrigger>
+              <TabsTrigger value="option" className="min-w-0 px-0 text-[13px] data-[state=active]:text-brand-text">表示</TabsTrigger>
             </TabsList>
-          </Tabs>
+          </div>
           <Button
             variant="ghost"
             size="icon"
@@ -547,7 +546,7 @@ export default function SatelliteEditor({
           </Button>
         </div>
         <div className="side-panel-content">
-          <Tabs value={tab} onValueChange={(value) => setTab(value as "editor" | "analysis" | "option" | "isl")} className="w-full">
+          <div className="w-full">
             <TabsContent value="editor" className="mt-0">
               <EditorTab
                 satText={satText}
@@ -645,7 +644,7 @@ export default function SatelliteEditor({
                 modelRequest={modelRequest}
               />
             </TabsContent>
-          </Tabs>
+          </div>
           <div hidden={tab !== "editor"} className="mt-4">
               <AiSessionPanel
                 getScenario={() => ({ satText, constText, gsText, startTime: new Date(startText + "Z").toISOString(), display: remoteDisplaySnapshot(getCurrentView().display) })}
@@ -669,7 +668,7 @@ export default function SatelliteEditor({
               />
           </div>
         </div>
-      </div>
+      </Tabs>
     </div>
   );
 }

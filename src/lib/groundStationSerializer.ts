@@ -144,8 +144,8 @@ export function fromDraft(draft: GroundStationDraft): GroundStation {
 }
 
 export const VISIBILITY_MODE_OPTIONS: { value: VisibilityMode | ""; label: string }[] = [
-  { value: "", label: "(未指定: elevation_only)" },
-  { value: "elevation_only", label: "elevation_only" },
-  { value: "off_nadir_only", label: "off_nadir_only" },
-  { value: "and", label: "and (両方満たす)" },
+  { value: "", label: "標準（仰角のみ）" },
+  { value: "elevation_only", label: "仰角のみ" },
+  { value: "off_nadir_only", label: "直下方向からの角度のみ" },
+  { value: "and", label: "両方を満たす" },
 ];

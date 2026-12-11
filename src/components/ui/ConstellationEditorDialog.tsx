@@ -222,7 +222,7 @@ export default function ConstellationEditorDialog({
       onClose={onClose}
       icon={<Layers />}
       title={mode === "mission" ? "ミッションから設計" : "コンステレーション"}
-      description={mode === "mission" ? "目的に合う配置を探し、候補からシェルを作成します。" : "一覧からシェルを選んで設定を調整し、右側の計算結果を確認します。"}
+      description={mode === "mission" ? "目的に合う配置を探し、候補からシェルを作成します。" : "同じ軌道条件の衛星を「シェル」にまとめます。配置や機数を変えると計算結果が更新されます。"}
       leading={mode === "mission" && (
         <button
           type="button"
@@ -246,14 +246,14 @@ export default function ConstellationEditorDialog({
       )}
     >
       {mode === "shells" && (
-        <div className="flex items-center gap-2 px-1">
-          <Label htmlFor="constellation-epoch" className="text-xs text-fg-muted whitespace-nowrap">全シェル共通の基準時刻 (UTC)</Label>
+        <div className="flex flex-wrap items-center gap-2 px-1">
+          <Label htmlFor="constellation-epoch" className="text-xs text-fg-muted whitespace-nowrap">共通の基準時刻（UTC）</Label>
           <input
             id="constellation-epoch"
             type="datetime-local"
             value={formatDateForInput(config.epoch)}
             onChange={(e) => handleEpochChange(e.target.value + ":00Z")}
-            className="w-48 px-2 py-1 text-sm bg-sunken border border-line-strong rounded focus:border-brand focus:outline-none text-fg"
+            className="min-w-0 max-w-full px-2 py-1 text-sm bg-sunken border border-line-strong rounded focus:border-brand focus:outline-none text-fg"
           />
         </div>
       )}
