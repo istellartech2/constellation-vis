@@ -1,8 +1,8 @@
 // Shared result-side building blocks for the analysis modals. Each screen reads
 // top-down: verdict → a few headline numbers → the main chart → supporting
 // charts → the remaining metrics as a compact list.
-import type { ReactNode } from "react";
-import { CircleCheck, CircleAlert, CircleX } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChartNoAxesCombined, ChevronDown, Download, CircleCheck, CircleAlert, CircleX } from "lucide-react";
 
 export type VerdictTone = "ok" | "warn" | "ng";
 
@@ -91,6 +91,7 @@ export function ChartCard({
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="analysis-empty">
+      <ChartNoAxesCombined aria-hidden className="mb-1 size-7 text-brand-text" />
       <div className="analysis-empty-title">{title}</div>
       {children && <div className="analysis-empty-body">{children}</div>}
     </div>
@@ -129,18 +130,62 @@ export function AnalysisLoading() {
   );
 }
 
+/** Small screens stack results below the form. Collapse the inputs only when a
+ * new run finishes, keeping both the draft and the chart mounted. */
+export function AnalysisSplit({ result, children }: { result: object | null; children: ReactNode }) {
+  const split = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (result) split.current?.scrollIntoView({ block: "start" });
+  }, [result]);
+  const [previous, setPrevious] = useState(result);
+  const [expanded, setExpanded] = useState(!result);
+  if (previous !== result) {
+    setPrevious(result);
+    setExpanded(!result);
+  }
+  return (
+    <div ref={split} className="analysis-split" data-expanded={expanded}>
+      {result && (
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+          className="flex min-h-10 items-center justify-between rounded-md border border-line bg-raised px-3 text-sm text-fg lg:hidden">
+          {expanded ? "入力を閉じて結果を見る" : "解析条件を確認・変更"}
+          <ChevronDown className={expanded ? "size-4 rotate-180" : "size-4"} />
+        </button>
+      )}
+      {children}
+    </div>
+  );
+}
+
+export function PreviousResult() {
+  return (
+    <p role="status" className="rounded-md bg-warning-soft px-3 py-2 text-xs text-warning">
+      前回の結果を表示しています。変更した条件で確認するには、もう一度解析してください。
+    </p>
+  );
+}
+
 export function ReportDownloads({ png, html, csv, json }: {
-  png: () => void;
-  html: () => void;
+  png?: () => void;
+  html?: () => void;
   csv: () => void;
   json?: () => void;
 }) {
+  const formats = [
+    { label: "グラフ画像（PNG）", save: png },
+    { label: "データ（CSV）", save: csv },
+    { label: "レポート（HTML）", save: html },
+    { label: "解析結果（JSON）", save: json },
+  ];
   return (
-    <>
-      <button onClick={png} className="analysis-secondary-button">PNG保存</button>
-      <button onClick={html} className="analysis-secondary-button">HTML保存</button>
-      <button onClick={csv} className="analysis-secondary-button">CSV保存</button>
-      {json && <button onClick={json} className="analysis-secondary-button">JSON保存</button>}
-    </>
+    <label className="relative inline-flex items-center">
+      <Download className="pointer-events-none absolute left-3 size-4" aria-hidden />
+      <select className="analysis-secondary-button w-32 appearance-none !pl-9" aria-label="結果を保存"
+        value="" onChange={e => { if (e.target.value) formats[Number(e.target.value)]?.save?.(); }}>
+        <option value="" disabled>結果を保存</option>
+        {formats.map(({ label, save }, index) => save && <option key={label} value={index}>{label}</option>)}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2 size-3.5" aria-hidden />
+    </label>
   );
 }

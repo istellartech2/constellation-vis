@@ -362,8 +362,11 @@ a:hover {
 }
 
 .analysis-toolbar {
-  padding: 0.375rem;
-  border-bottom: 1px solid var(--line);
+  padding: 0.625rem;
+  background: var(--raised);
+  border-radius: 0.75rem;
+  border: 1px solid var(--line);
+  flex-shrink: 0;
   display: flex;
   gap: 0.375rem;
   align-items: center;
@@ -519,9 +522,10 @@ a:hover {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 220px;
-  padding: 24px;
-  border: 1px dashed var(--line-strong);
+  min-height: 200px;
+  padding: 20px;
+  background: var(--sunken);
+  border: 1px solid var(--line);
   border-radius: 8px;
   text-align: center;
 }
@@ -547,6 +551,23 @@ a:hover {
   padding: 12px;
 }
 
+.analysis-toolbar .analysis-input {
+  min-height: 2rem;
+  max-width: 20rem;
+  text-overflow: ellipsis;
+}
+
+.analysis-toolbar .analysis-error {
+  flex-basis: 100%;
+}
+
+.analysis-split {
+  display: grid;
+  grid-template-columns: minmax(300px, 35%) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
 .analysis-split > div:last-child {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -559,10 +580,14 @@ a:hover {
   min-width: 0;
 }
 
-@media (max-width: 1024px) {
+@media (width < 64rem) {
   .analysis-split {
-    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-columns: minmax(0, 1fr);
   }
+  .analysis-split[data-expanded="false"] > .solar-panel {
+    display: none;
+  }
+
 }
 
 .solar-panel-header,
@@ -1246,9 +1271,9 @@ button:focus-visible {
 /* === mobile dialogs (agent) === */
 /* Analysis modal (AnalysisTab): desktop size used to be inline styles. */
 .analysis-modal {
-  width: 90%;
-  max-width: 1200px;
-  height: 80%;
+  width: 94vw;
+  max-width: 1320px;
+  height: 90dvh;
   max-height: 900px;
   display: flex;
   flex-direction: column;
@@ -1259,7 +1284,7 @@ button:focus-visible {
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 
 @media (max-width: 767.98px) {
@@ -1318,21 +1343,38 @@ button:focus-visible {
     flex-shrink: 0;
   }
 
-  /* One scrollable row of actions instead of 2–3 wrapped rows. */
+  /* Keep the run action visible alongside the inputs on narrow screens. */
   .analysis-toolbar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+    max-height: 38dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+    gap: 6px;
   }
 
-  .analysis-toolbar::-webkit-scrollbar {
-    display: none;
+  .analysis-toolbar .analysis-input-label {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 0.8125rem;
   }
 
-  .analysis-toolbar > * {
-    flex-shrink: 0;
+  .analysis-toolbar .analysis-input-label:has(select, input:not([type="number"])) {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+
+  .analysis-toolbar .analysis-input-label :is(select, input:not([type="number"])) {
+    min-width: 0 !important;
+    max-width: 70% !important;
+    width: 70%;
+  }
+
+  .analysis-kpi-strip {
+    grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  }
+
+  .analysis-card-header {
+    flex-wrap: wrap;
   }
 
   .analysis-primary-button,
@@ -1343,7 +1385,6 @@ button:focus-visible {
 
   /* Orbit maintenance / solar impact: inputs above results, charts stacked.
      The grid templates are inline styles, hence !important. */
-  .analysis-split,
   .analysis-chart-pair {
     grid-template-columns: minmax(0, 1fr) !important;
   }
@@ -1363,13 +1404,5 @@ button:focus-visible {
     padding: 0 0.75rem;
   }
 
-}
-@media (max-width: 767px) {
-  /* Hint that the horizontally scrolling toolbar has more buttons. */
-  .analysis-toolbar {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    padding-right: 28px;
-  }
 }
 /* === end mobile dialogs === */

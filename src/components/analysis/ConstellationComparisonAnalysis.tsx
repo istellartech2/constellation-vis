@@ -117,8 +117,8 @@ export default function ConstellationComparisonAnalysis({ satText, constText, gs
     requestAnimationFrame(() => outageRef.current?.scrollIntoView({ block: "start" }));
   }
   return <div className="relative flex h-full min-h-0 flex-col">
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line p-2">
-      <button className="analysis-primary-button" disabled={busy || !doc.cases.length || !valid} onClick={() => void analyze()}>全案を解析</button>
+    <div className="analysis-toolbar">
+      <button className="analysis-primary-button" disabled={busy || !doc.cases.length || !valid} onClick={() => void analyze()}>全案を解析{doc.cases.length > 0 && `（${doc.cases.length}）`}</button>
       <button className="analysis-secondary-button" disabled={busy || !doc.cases.length || !valid} onClick={() => { try { downloadFile("constellation-comparison.json", serializeComparisonDocument(doc)); setNotice("入力条件と解析結果をJSONへ保存しました。"); } catch (e) { setError(e instanceof Error ? e.message : "保存エラー"); } }}>比較を保存</button>
       <button className="analysis-secondary-button" disabled={busy} onClick={() => fileRef.current?.click()}>読み込む</button>
       <input ref={fileRef} aria-label="比較ファイル" className="hidden" type="file" accept=".json,application/json" onChange={(e) => void importFile(e.target.files?.[0])} />
@@ -134,11 +134,11 @@ export default function ConstellationComparisonAnalysis({ satText, constText, gs
         {error && <p role="alert" className="mb-3 text-sm text-danger">{error}</p>}
         {notice && <p role="status" className="mb-3 text-sm text-fg-muted">{notice}</p>}
         <TabsContent value="setup" forceMount className="mt-0 space-y-4 data-[state=inactive]:hidden">
-          <p className="text-sm text-fg-muted">① 現在の構成を案として追加 → ② 評価条件を設定 → ③ 全案を解析。案は最大6つ、保存すると次回も読み込めます。</p>
+          <p className="text-sm text-fg-muted">{doc.cases.length === 0 ? "まず、現在のシナリオを比較案に追加します。保存済みの案は「読み込む」から開けます。" : "条件を確認して「全案を解析」を押します。構成を変えて追加すると、最大6案を比較できます。"}</p>
           <fieldset disabled={busy} className="flex flex-wrap items-end gap-2 rounded border border-line p-3">
             <legend className="px-1 text-sm font-medium">設計案を追加（{doc.cases.length}/6）</legend>
             <label className="flex min-w-0 flex-col gap-1 text-sm">案の名前<input className="analysis-input max-w-full" maxLength={120} value={name} placeholder={`案 ${doc.cases.length + 1}`} onChange={(e) => setName(e.target.value)} /></label>
-            <button className="analysis-secondary-button" disabled={doc.cases.length >= 6} onClick={capture}>現在の構成を追加</button>
+            <button className={doc.cases.length ? "analysis-secondary-button" : "analysis-primary-button"} disabled={doc.cases.length >= 6} onClick={capture}>現在の構成を追加</button>
             <button className="analysis-secondary-button" onClick={onEditScenario}>シナリオを編集</button>
             <p className="basis-full text-xs text-fg-muted">取り込んだ案は、シナリオを編集しても保持します。結果の「案名」で比較する案を選べます。</p>
           </fieldset>

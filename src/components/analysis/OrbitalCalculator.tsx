@@ -43,7 +43,7 @@ export default function OrbitalCalculator() {
     <div className="flex h-full min-h-0 flex-col">
       <div className="analysis-toolbar">
         <label className="analysis-input-label">
-          分類:
+          分類
           <select
             className="analysis-input"
             value={category}
@@ -57,7 +57,7 @@ export default function OrbitalCalculator() {
           </select>
         </label>
         <label className="analysis-input-label">
-          計算:
+          計算項目
           <select className="analysis-input" value={def.id} onChange={(e) => setSelectedId(e.target.value)} style={{ minWidth: 260 }}>
             {inCategory.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
           </select>
@@ -85,7 +85,8 @@ export default function OrbitalCalculator() {
 
           <section className="solar-panel" aria-live="polite">
             <div className="solar-panel-header">
-              <h4 className="solar-panel-title">結果</h4>
+              <h4 className="solar-panel-title">計算結果</h4>
+              <span className="text-xs text-brand-text">入力に合わせて更新</span>
             </div>
             {"error" in result ? (
               <div className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">{result.error}</div>

@@ -583,6 +583,7 @@ export default function SatelliteEditor({
             <TabsContent value="analysis" className="mt-0">
               <ScopeNote editorCount={satellites.length} catalogCount={catalogCount} />
               <AnalysisTab
+                onEditLinks={() => { setCommSection("links"); setTab("isl"); }}
                 comparison={comparison} setComparison={setComparison} onComparisonPreview={previewComparison} onEditScenario={() => setTab("editor")}
                 satText={satText}
                 constText={constText}

@@ -40,7 +40,7 @@ import {
   buildKpis,
   buildMetrics,
 } from "./utils/solarReport";
-import {
+import { AnalysisSplit,
   ChartCard,
   EmptyState,
   KpiStrip,
@@ -424,7 +424,7 @@ export default function SolarImpactAnalysis({
             json={downloadReportJson}
           />
         )}
-        {error && <span className="analysis-error">{error}</span>}
+        {error && <span role="alert" className="analysis-error">{error}</span>}
       </div>
 
       <div style={{ flex: 1, minHeight: 0, position: "relative", overflow: "auto", padding: 12 }}>
@@ -434,7 +434,7 @@ export default function SolarImpactAnalysis({
           <div className="analysis-error">解析対象の衛星がありません</div>
         )}
 
-        <div className="analysis-split" style={{ display: "grid", gridTemplateColumns: "minmax(320px, 400px) minmax(0, 1fr)", gap: 12 }}>
+        <AnalysisSplit result={result}>
           <section className="solar-panel">
             <div className="solar-panel-header">
               <div>
@@ -538,8 +538,8 @@ export default function SolarImpactAnalysis({
 
           <div className="grid min-w-0 content-start gap-3">
             {!result || !socOption || !powerOption || !compareSocOption || !compareNetOption ? (
-              <EmptyState title="解析結果はまだありません">
-                左の設計入力を確認して「解析開始」を押すと、24時間の電力収支とSOC推移、日陰区間、
+              <EmptyState title="発電量とバッテリー残量の見通し">
+                機体と電力の条件を確認して「解析開始」を押すと、24時間の電力収支とSOC推移、日陰区間、
                 代表日（春分・夏至・秋分・冬至）比較と感度解析を計算します。
               </EmptyState>
             ) : (
@@ -649,7 +649,7 @@ export default function SolarImpactAnalysis({
               </>
             )}
           </div>
-        </div>
+        </AnalysisSplit>
       </div>
     </div>
   );

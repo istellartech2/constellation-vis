@@ -5,10 +5,11 @@ interface Props {
   title: string;
   subtitle?: string;
   badge?: ReactNode;
+  hint?: string | null;
   onClick: () => void;
 }
 
-export default function EntryButton({ icon, title, subtitle, badge, onClick }: Props) {
+export default function EntryButton({ icon, title, subtitle, badge, hint, onClick }: Props) {
   return (
     <button
       type="button"
@@ -22,8 +23,9 @@ export default function EntryButton({ icon, title, subtitle, badge, onClick }: P
       <div className="flex-1 min-w-0 leading-tight">
         <div className="text-sm font-semibold text-fg truncate">{title}</div>
         {subtitle && (
-          <div className="text-[11px] text-fg-muted truncate mt-0.5">{subtitle}</div>
+          <div className="text-xs leading-snug text-fg-muted break-words mt-0.5">{subtitle}</div>
         )}
+        {hint && <div className="mt-1 text-xs leading-snug text-warning">{hint}</div>}
       </div>
       {badge && <div className="shrink-0">{badge}</div>}
     </button>

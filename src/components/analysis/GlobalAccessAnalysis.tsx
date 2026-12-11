@@ -15,7 +15,7 @@ import {
   latitudeRanges,
   summarizeCounts,
 } from "./utils/accessMetrics";
-import { ReportDownloads, BusyOverlay, ChartCard, EmptyState, KpiStrip, MetricList, type Kpi } from "./AnalysisLayout";
+import { PreviousResult, ReportDownloads, BusyOverlay, ChartCard, EmptyState, KpiStrip, MetricList, type Kpi } from "./AnalysisLayout";
 import { AnalysisCancelledError, useAccessGridJob } from "./utils/useAccessGridJob";
 
 const DURATION_HOURS = 24;
@@ -188,10 +188,6 @@ export default function GlobalAccessAnalysis({ satText, constText, startTime }: 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="analysis-toolbar">
-        <button onClick={analyzeGlobalCoverage} disabled={isAnalyzing} className="analysis-primary-button">
-          {isAnalyzing ? "解析中..." : "解析開始"}
-        </button>
-
         <label className="analysis-input-label">
           最低仰角
           <input
@@ -220,11 +216,15 @@ export default function GlobalAccessAnalysis({ satText, constText, startTime }: 
           °
         </label>
 
+        <button onClick={analyzeGlobalCoverage} disabled={isAnalyzing} className="analysis-primary-button">
+          {isAnalyzing ? "解析中..." : "解析開始"}
+        </button>
+
         {result && (
           <ReportDownloads png={downloadChartAsPNG} html={downloadChartAsHTML} csv={downloadRawData} />
         )}
 
-        {error && <span className="analysis-error">{error}</span>}
+        {error && <span role="alert" className="analysis-error">{error}</span>}
       </div>
 
       <div className="relative min-h-0 flex-1">
@@ -238,6 +238,7 @@ export default function GlobalAccessAnalysis({ satText, constText, startTime }: 
             </EmptyState>
           ) : (
             <div className="flex flex-col gap-3">
+              {(result.minElevationDeg !== minElevationAngle || result.longitudeDeg !== observationLongitude) && <PreviousResult />}
               <KpiStrip items={kpis} />
 
               <ChartCard

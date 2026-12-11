@@ -15,7 +15,7 @@ import {
   type SampledStates,
   type Vec3,
 } from "../../lib/conjunction";
-import { BusyOverlay, ChartCard, EmptyState, KpiStrip, Verdict, type Kpi } from "./AnalysisLayout";
+import { AnalysisSplit, PreviousResult, BusyOverlay, ChartCard, EmptyState, KpiStrip, Verdict, type Kpi } from "./AnalysisLayout";
 import { FormSection, NumberField } from "./FormFields";
 import { baseOption, formatNumber, gridBase, timeAxis, tooltipBase, valueAxis } from "./utils/chartBase";
 import { useChartTheme } from "./utils/chartTheme";
@@ -78,7 +78,7 @@ export default function ConjunctionAnalysis({ satText, constText, startTime }: P
   const [primaryId, setPrimaryId] = useState(() => satellites[0]?.id ?? "");
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [events, setEvents] = useState<Event[] | null>(null);
-  const [runInfo, setRunInfo] = useState<{ pairs: number; skipped: number; mode: Mode; settings: Settings } | null>(null);
+  const [runInfo, setRunInfo] = useState<{ primaryId: string; pairs: number; skipped: number; mode: Mode; settings: Settings } | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
   const cancelRef = useRef(false);
@@ -158,7 +158,7 @@ export default function ConjunctionAnalysis({ satText, constText, startTime }: P
       }
       found.sort((a, b) => (b.assessment?.probability ?? -1) - (a.assessment?.probability ?? -1) || a.approach.missDistanceKm - b.approach.missDistanceKm);
       setEvents(found);
-      setRunInfo({ pairs: pairs.length, skipped, mode, settings: s });
+      setRunInfo({ primaryId, pairs: pairs.length, skipped, mode, settings: s });
     } catch (e) {
       setError(e instanceof Error ? e.message : "解析エラーが発生しました");
     } finally {
@@ -241,18 +241,18 @@ export default function ConjunctionAnalysis({ satText, constText, startTime }: P
         )}
         <button onClick={run} disabled={busy} className="analysis-primary-button">{busy ? "解析中..." : "解析開始"}</button>
         {events && events.length > 0 && <button onClick={downloadEvents} className="analysis-secondary-button">CSV保存</button>}
-        {error && <span className="analysis-error">{error}</span>}
+        {error && <span role="alert" className="analysis-error">{error}</span>}
       </div>
 
       <div className="relative min-h-0 flex-1">
         {busy && <BusyOverlay progress={progress} onCancel={() => { cancelRef.current = true; setProgress(null); }} />}
         <div className="h-full overflow-y-auto p-3">
-          <div className="grid gap-3 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
+          <AnalysisSplit result={events}>
             <section className="solar-panel">
               <div className="solar-panel-header">
                 <div>
                   <h4 className="solar-panel-title">探索条件</h4>
-                  <div className="solar-panel-subtitle">{satellites.length} 機を読み込み中。SGP4 で伝搬し、閾値未満の最接近を探します。</div>
+                  <div className="solar-panel-subtitle">{satellites.length} 機から、指定距離より近づく衛星の組を探します。</div>
                 </div>
               </div>
               <FormSection title="探索">
@@ -279,6 +279,8 @@ export default function ConjunctionAnalysis({ satText, constText, startTime }: P
                 </EmptyState>
               ) : (
                 <>
+                  {runInfo && (mode !== runInfo.mode || settings !== runInfo.settings ||
+                    (mode === "primary" && primaryId !== runInfo.primaryId)) && <PreviousResult />}
                   {verdict}
                   <KpiStrip items={kpis} />
                   {option && (
@@ -299,7 +301,7 @@ export default function ConjunctionAnalysis({ satText, constText, startTime }: P
                 </>
               )}
             </div>
-          </div>
+          </AnalysisSplit>
         </div>
       </div>
     </div>

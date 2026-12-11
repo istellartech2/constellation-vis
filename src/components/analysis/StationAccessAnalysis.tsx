@@ -226,10 +226,10 @@ export default function StationAccessAnalysis({
           <ReportDownloads png={downloadChartAsPNG} html={downloadChartAsHTML} csv={downloadRawData} />
         )}
 
-        {error && <span className="analysis-error">{error}</span>}
+        {error && <span role="alert" className="analysis-error">{error}</span>}
       </div>
 
-      <div className="flex flex-col gap-1 px-1 py-2 text-xs text-fg-muted">
+      <div className="flex max-h-[30%] shrink-0 flex-col gap-1 overflow-auto px-1 py-2 text-xs text-fg-muted">
         <label className="inline-flex w-fit cursor-pointer items-center gap-1.5 text-fg">
           <input
             type="checkbox"
@@ -240,17 +240,17 @@ export default function StationAccessAnalysis({
           />
           <span>衛星の視野も可視条件に加える</span>
         </label>
-        <span className="text-fg-subtle">
-          視野: 進行方向への取付角 {fovAlongTrackDeg}° ・ 横方向への取付角 {fovCrossTrackDeg}°
+        {useSatelliteFov && <span className="text-fg-muted">
+          進行方向への取付角 {fovAlongTrackDeg}° ・ 横方向への取付角 {fovCrossTrackDeg}°
           （変更は 通信タブ › 衛星の姿勢とセンサ）
-          {useSatelliteFov && " — 地上局側の最低仰角・可視判定モードとの AND 条件。"}
-          {useSatelliteFov && plainLvlh && overrideCount === 0 &&
+          地上局の可視条件と衛星の視野の両方を満たす場合に限ります。
+          {plainLvlh && overrideCount === 0 &&
             `地球指向で取付角 0° のときは最大オフナディア ${fovHalfAngleDeg}° と同じ意味です。`}
-        </span>
+        </span>}
         <span className="font-medium text-fg">
-          {conditions}
+          {useSatelliteFov && conditions}
           {resultConditions !== null && resultConditions !== conditions && (
-            <span className="font-normal text-fg-subtle">（表示中の結果は「{resultConditions.replace(/^条件: /, "")}」で計算。解析開始で更新）</span>
+            <span role="status" className="font-normal text-warning">（表示中の結果は「{resultConditions.replace(/^条件: /, "")}」で計算。解析開始で更新）</span>
           )}
         </span>
         {!useSatelliteFov && (!plainLvlh || overrideCount > 0) && (
@@ -271,10 +271,9 @@ export default function StationAccessAnalysis({
 
         <div className="h-full overflow-y-auto px-1 py-2">
           {!hasResult ? (
-            <EmptyState title="地上局ごとのコンタクトタイムライン">
-              開始時刻から {DURATION_HOURS} 時間を {STEP_SECONDS} 秒刻みで伝搬し、各地上局で同時に見えている衛星数を求めます。
+            <EmptyState title="地上局から衛星が見える時間帯">
+              「解析開始」で {scenarioStations.length} 局の通信可能な時間帯を調べます。開始から {DURATION_HOURS} 時間を {STEP_SECONDS} 秒ごとに計算します。
               結果は局ごとの通信可能区間（色の濃さ = 同時可視数）と、可用率・冗長率・最大通信断の一覧で表示します。
-              「解析開始」を押してください。
             </EmptyState>
           ) : (
             <div className="flex flex-col gap-3">

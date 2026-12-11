@@ -35,7 +35,7 @@ import {
   createSummaryHtml,
   createAtmosphereModelSummary,
 } from "./utils/maintenanceReport";
-import { ChartCard, EmptyState, KpiStrip, MetricList, Verdict, type Kpi, AnalysisLoading, ReportDownloads } from "./AnalysisLayout";
+import { AnalysisSplit, PreviousResult, ChartCard, EmptyState, KpiStrip, MetricList, Verdict, type Kpi, AnalysisLoading, ReportDownloads } from "./AnalysisLayout";
 import { useSatelliteChoices } from "./utils/useSatelliteChoices";
 
 interface Props {
@@ -142,6 +142,7 @@ export default function OrbitMaintenanceAnalysis({ satText, constText, startTime
   const [input, setInput] = useState<MaintenanceAnalysisInput>(() => createDefaultMaintenanceInput());
   const [result, setResult] = useState<MaintenanceAnalysisResult | null>(null);
   const [error, setError] = useState("");
+  const [lastRun, setLastRun] = useState<{ input: MaintenanceAnalysisInput; caseName: string } | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [comparisonMode, setComparisonMode] = useState<ComparisonMode>("scenario");
   const theme = useChartTheme();
@@ -236,6 +237,7 @@ export default function OrbitMaintenanceAnalysis({ satText, constText, startTime
         startTime,
       );
       const analysis = analyzeOrbitMaintenance(designSpec, caseName, startTime, input);
+      setLastRun({ input, caseName });
       setResult(analysis);
     } catch (analysisError) {
       setError(analysisError instanceof Error ? analysisError.message : "軌道維持燃料解析でエラーが発生しました");
@@ -316,18 +318,18 @@ export default function OrbitMaintenanceAnalysis({ satText, constText, startTime
             json={downloadReportJson}
           />
         )}
-        {error && <span className="analysis-error">{error}</span>}
+        {error && <span role="alert" className="analysis-error">{error}</span>}
       </div>
 
       <div style={{ flex: 1, minHeight: 0, position: "relative", overflow: "auto", padding: 12 }}>
         {isAnalyzing && <AnalysisLoading />}
 
-        <div className="analysis-split" style={{ display: "grid", gridTemplateColumns: "minmax(320px, 420px) minmax(0, 1fr)", gap: 12 }}>
+        <AnalysisSplit result={result}>
           <section className="solar-panel">
             <div className="solar-panel-header">
               <div>
                 <h4 className="solar-panel-title">設計入力</h4>
-                <div className="solar-panel-subtitle">概念設計用に、軌道条件と機体条件を直接入力するツールへ整理しています。テンプレート読込は初期値投入用です。</div>
+                <div className="solar-panel-subtitle">軌道と機体の条件を入力します。登録済みの衛星から軌道の初期値を読み込めます。</div>
               </div>
             </div>
 
@@ -399,6 +401,7 @@ export default function OrbitMaintenanceAnalysis({ satText, constText, startTime
           <div className="flex min-w-0 flex-col gap-3">
             {result ? (
               <>
+                {(lastRun?.input !== input || lastRun.caseName !== caseName) && <PreviousResult />}
                 <Verdict tone={verdictTone} label={verdictLabel} detail={verdictDetail} />
                 <KpiStrip items={kpiItems} />
 
@@ -447,12 +450,12 @@ export default function OrbitMaintenanceAnalysis({ satText, constText, startTime
                 </ChartCard>
               </>
             ) : (
-              <EmptyState title="解析結果がありません">
-                左の設計入力を確認し、上部の「解析開始」を押すと、成立性の判定・高度推移・推進剤の見積りを表示します。
+              <EmptyState title="軌道を維持できる期間と推進剤の見積もり">
+                「解析開始」で、高度の変化と必要な推進剤を計算し、搭載量で足りるか判定します。
               </EmptyState>
             )}
           </div>
-        </div>
+        </AnalysisSplit>
       </div>
     </div>
   );

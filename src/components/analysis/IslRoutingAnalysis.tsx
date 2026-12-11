@@ -12,7 +12,7 @@ import {
 } from "../../workers/islRoutingWorker.types";
 import { useChartTheme } from "./utils/chartTheme";
 import { baseOption, categoryAxis, formatNumber, gridBase, lineSeries, tooltipBase, valueAxis } from "./utils/chartBase";
-import { ChartCard, EmptyState, KpiStrip } from "./AnalysisLayout";
+import { Verdict, PreviousResult, ReportDownloads, ChartCard, EmptyState, KpiStrip } from "./AnalysisLayout";
 
 interface Props {
   /** The currently active (committed) satellite array — matches islShellRanges exactly. */
@@ -40,6 +40,7 @@ export default function IslRoutingAnalysis({ satellites, islSettings, islShellRa
   const [stepSDraft, setStepSDraft] = useState("10");
   const durationMin = Math.max(1, parseNumericInput(durationMinDraft) || 1);
   const stepS = Math.max(1, parseNumericInput(stepSDraft) || 1);
+  const [lastRun, setLastRun] = useState<{ durationMin: number; stepS: number } | null>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const [results, setResults] = useState<IslPathResult[] | null>(null);
@@ -49,7 +50,7 @@ export default function IslRoutingAnalysis({ satellites, islSettings, islShellRa
 
   async function runSweep() {
     if (!islSettings.endpointA || !islSettings.endpointB) {
-      setError("ISL タブで地点 A・B を設定してください。");
+      setError("通信の「衛星間リンク」で地点 A・B を設定してください。");
       return;
     }
     setRunning(true);
@@ -105,6 +106,7 @@ export default function IslRoutingAnalysis({ satellites, islSettings, islShellRa
         activeWorker.postMessage(sweepRequest);
       });
 
+      setLastRun({ durationMin, stepS });
       setResults(sweepResults);
     } catch (e) {
       setError(e instanceof Error ? e.message : "解析に失敗しました");
@@ -215,11 +217,12 @@ export default function IslRoutingAnalysis({ satellites, islSettings, islShellRa
     <div className="flex flex-col h-full gap-3 overflow-auto">
       {!endpointsConfigured && (
         <p className="text-sm text-brand-text">
-          ISL タブで地点 A・B を設定すると、この解析を実行できます。
+          通信の「衛星間リンク」で地点 A・B を設定すると、この解析を実行できます。
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <p className="text-sm font-medium">{islSettings.endpointA?.name} → {islSettings.endpointB?.name}</p>
+      <div className="analysis-toolbar">
         <label className="analysis-input-label">
           期間:
           <input
@@ -254,26 +257,18 @@ export default function IslRoutingAnalysis({ satellites, islSettings, islShellRa
           disabled={running || !endpointsConfigured}
           className="analysis-primary-button"
         >
-          {running ? "計算中..." : "スイープ実行"}
+          {running ? "計算中..." : "解析開始"}
         </button>
-        {results && (
-          <>
-            <button type="button" onClick={handleDownloadCSV} className="analysis-secondary-button">
-              CSV
-            </button>
-            <button type="button" onClick={handleDownloadPNG} className="analysis-secondary-button">
-              PNG
-            </button>
-          </>
-        )}
+        {results && <ReportDownloads csv={handleDownloadCSV} png={reachableCount ? handleDownloadPNG : undefined} />}
       </div>
+      {results && lastRun && (lastRun.durationMin !== durationMin || lastRun.stepS !== stepS) && <PreviousResult />}
 
       {error && <div className="text-danger text-xs bg-danger-soft p-2 rounded">{error}</div>}
 
       {!results && !running && (
-        <EmptyState title="ISL 経路のタイムスイープ">
-          ISL タブで設定した地点 A・B 間の最短経路を、指定した期間・刻みで繰り返し計算し、
-          総遅延・ホップ数・経路切替・到達不能区間の時間変化を表示します。期間と刻みを指定して「スイープ実行」を押してください。
+        <EmptyState title="衛星間リンクの経路と遅延">
+          通信の「衛星間リンク」で設定した地点 A・B 間の最短経路を、指定した期間・刻みで繰り返し計算し、
+          総遅延・ホップ数・経路切替・到達不能区間の時間変化を表示します。期間と刻みを指定して「解析開始」を押してください。
         </EmptyState>
       )}
 
@@ -306,7 +301,11 @@ export default function IslRoutingAnalysis({ satellites, islSettings, islShellRa
               },
             ]}
           />
-          {chartOption && (
+          {reachableCount === 0 && (
+            <Verdict tone="warn" label="この期間に通信できる経路はありません"
+              detail="期間を延ばすか、通信の「衛星間リンク」で地点や参加衛星を見直してください。" />
+          )}
+          {reachableCount > 0 && chartOption && (
             <ChartCard
               title="総遅延とホップ数の推移"
               caption="黄色の破線は経路切替(フラッピング)が起きた時刻です。到達不能な区間は線が途切れます。"

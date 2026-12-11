@@ -1,3 +1,4 @@
+import type { GroundStation } from "../../lib/groundStations";
 // RF 回線設計: 1 衛星 × 1 地上局の Eb/N0 マージンを時系列で評価し、
 // パスごとの回線成立時間と送れるデータ量を出す。計算は src/lib/linkBudget.ts。
 import { useMemo, useRef, useState } from "react";
@@ -14,7 +15,7 @@ import {
   type LinkBudgetSample,
   type LinkBudgetSummary,
 } from "../../lib/linkBudget";
-import { ChartCard, EmptyState, KpiStrip, Verdict, type Kpi } from "./AnalysisLayout";
+import { ReportDownloads, AnalysisSplit, PreviousResult, ChartCard, EmptyState, KpiStrip, Verdict, type Kpi } from "./AnalysisLayout";
 import { FormSection, HelpLabel, NumberField } from "./FormFields";
 import { baseOption, formatNumber, formatUtcHHMM, gridBase, legendBase, lineSeries, thresholdMarkLine, timeAxis, tooltipBase, valueAxis } from "./utils/chartBase";
 import { useChartTheme } from "./utils/chartTheme";
@@ -132,13 +133,16 @@ export default function LinkBudgetAnalysis({ satText, constText, gsText, startTi
   const [elevationMaskDeg, setElevationMaskDeg] = useState<number | null>(null);
   const [presetId, setPresetId] = useState("x-down");
   const [params, setParams] = useState<LinkBudgetParams>(DEFAULT_LINK_BUDGET_PARAMS);
-  const [result, setResult] = useState<{ samples: LinkBudgetSample[]; summary: LinkBudgetSummary; params: LinkBudgetParams; label: string; maskDeg: number } | null>(null);
+  const [result, setResult] = useState<{ samples: LinkBudgetSample[]; summary: LinkBudgetSummary; params: LinkBudgetParams; label: string; maskDeg: number; station: GroundStation; satelliteId: string } | null>(null);
   const [error, setError] = useState("");
   const theme = useChartTheme();
   const chartRef = useRef<InstanceType<typeof ReactECharts> | null>(null);
 
   const satellite = satellites.find((s) => s.id === satelliteId) ?? satellites[0];
   const station = stations[stationIndex] ?? stations[0];
+
+  const stale = result && (result.satelliteId !== satellite?.id || result.station !== station ||
+    result.maskDeg !== (elevationMaskDeg ?? station?.minElevationDeg) || result.params !== params);
 
   const applyPreset = (id: string) => {
     setPresetId(id);
@@ -160,7 +164,7 @@ export default function LinkBudgetAnalysis({ satText, constText, gsText, startTi
         stepS: STEP_SECONDS,
         params,
       });
-      setResult({ samples, summary, params, label: `${satellite.label} ⇄ ${station.name}`, maskDeg });
+      setResult({ samples, summary, params, station, satelliteId: satellite.id, label: `${satellite.label} ⇄ ${station.name}`, maskDeg });
     } catch (err) {
       setResult(null);
       setError(err instanceof LinkBudgetInputError || err instanceof Error ? err.message : "解析エラーが発生しました");
@@ -198,18 +202,18 @@ export default function LinkBudgetAnalysis({ satText, constText, gsText, startTi
 
   // A classic link-budget table at the highest-elevation sample of the whole run.
   const peakLedger = useMemo(() => {
-    if (!result || !station) return null;
+    if (!result) return null;
     let best: LinkBudgetSample | null = null;
     for (const s of result.samples) if (s.visible && (!best || s.elevationDeg > best.elevationDeg)) best = s;
     if (!best) return null;
     const worstVisible = result.samples.filter((s) => s.visible);
     const minElSample = worstVisible.reduce((a, b) => (b.elevationDeg < a.elevationDeg ? b : a), worstVisible[0]);
-    const site = { latitudeDeg: station.latitudeDeg, heightKm: station.heightKm };
+    const site = result.station;
     return {
       peak: { sample: best, ledger: computeLinkLedger(best.rangeKm, best.elevationDeg, site, result.params) },
       low: { sample: minElSample, ledger: computeLinkLedger(minElSample.rangeKm, minElSample.elevationDeg, site, result.params) },
     };
-  }, [result, station]);
+  }, [result]);
 
   const kpis: Kpi[] = useMemo(() => {
     if (!result) return [];
@@ -277,16 +281,13 @@ export default function LinkBudgetAnalysis({ satText, constText, gsText, startTi
         </label>
         <button onClick={run} className="analysis-primary-button">解析開始</button>
         {result && (
-          <>
-            <button onClick={() => downloadPNG(chartRef, `link-budget-${dateTag}.png`)} className="analysis-secondary-button">PNG保存</button>
-            <button onClick={downloadSamples} className="analysis-secondary-button">CSV保存</button>
-          </>
+          <ReportDownloads png={() => downloadPNG(chartRef, `link-budget-${dateTag}.png`)} csv={downloadSamples} />
         )}
-        {error && <span className="analysis-error">{error}</span>}
+        {error && <span role="alert" className="analysis-error">{error}</span>}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        <div className="grid gap-3 lg:grid-cols-[minmax(300px,400px)_minmax(0,1fr)]">
+        <AnalysisSplit result={result}>
           <section className="solar-panel">
             <div className="solar-panel-header">
               <div>
@@ -345,6 +346,7 @@ export default function LinkBudgetAnalysis({ satText, constText, gsText, startTi
               </EmptyState>
             ) : (
               <>
+                {stale && <PreviousResult />}
                 {verdict}
                 <KpiStrip items={kpis} />
                 <ChartCard title={`Eb/N0 マージンと仰角（${result.label}）`} caption="UTC。線が途切れている区間は不可視。赤線が確保するマージン。">
@@ -366,7 +368,7 @@ export default function LinkBudgetAnalysis({ satText, constText, gsText, startTi
               </>
             )}
           </div>
-        </div>
+        </AnalysisSplit>
       </div>
     </div>
   );

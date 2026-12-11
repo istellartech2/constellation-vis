@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useState, useRef, type Dispatch, type SetStateAction } from "react";
 import { Dialog, DialogContent, DialogTitle } from "./dialog";
-import { Radio, Globe2, Rocket, Sun, Columns3, Calculator, SignalHigh, ShieldAlert } from "lucide-react";
+import { Radio, Globe2, Rocket, Sun, Columns3, Calculator, SignalHigh, ShieldAlert, Waypoints, Search, ChevronRight, X } from "lucide-react";
 import StationAccessAnalysis from "../analysis/StationAccessAnalysis";
 import GlobalAccessAnalysis from "../analysis/GlobalAccessAnalysis";
 import OrbitMaintenanceAnalysis from "../analysis/OrbitMaintenanceAnalysis";
@@ -8,6 +8,8 @@ import SolarImpactAnalysis from "../analysis/SolarImpactAnalysis";
 import IslRoutingAnalysis from "../analysis/IslRoutingAnalysis";
 import PanelSection from "./PanelSection";
 import EntryButton from "./EntryButton";
+import { matchingAnalyses, missingInput, type AnalysisType } from "./analysisMenu";
+export type { AnalysisType } from "./analysisMenu";
 import type { SatelliteFovCriteria } from "../../lib/visibility";
 import type { SatelliteSpec } from "../../lib/satellites";
 import type { SatelliteAttitudeSettings, SolarArrayType } from "../../lib/attitude/types";
@@ -24,6 +26,7 @@ interface Props {
   comparison: ComparisonDocument;
   setComparison: Dispatch<SetStateAction<ComparisonDocument>>;
   onEditScenario: () => void;
+  onEditLinks: () => void;
   onComparisonPreview: (scenario: ComparisonScenario, timestampMs: number, fov: SatelliteFovCriteria | null) => void;
   satText: string;
   constText: string;
@@ -55,23 +58,24 @@ interface Props {
   onRequestedAnalysisHandled?: () => void;
 }
 
-export type AnalysisType =
-  | "コンステレーション設計比較"
-  | "地上局アクセス設計"
-  | "全球アクセス設計"
-  | "軌道寿命・推進剤設計"
-  | "日照・電力成立性評価"
-  | "ISL経路タイムライン解析"
-  | "軌道計算機"
-  | "RF回線設計"
-  | "近接接近評価"
-  | "";
+const icons = {
+  "コンステレーション設計比較": Columns3,
+  "地上局アクセス設計": Radio,
+  "全球アクセス設計": Globe2,
+  "軌道寿命・推進剤設計": Rocket,
+  "日照・電力成立性評価": Sun,
+  "ISL経路タイムライン解析": Waypoints,
+  "軌道計算機": Calculator,
+  "RF回線設計": SignalHigh,
+  "近接接近評価": ShieldAlert,
+};
 
 export default function AnalysisTab({
   comparison,
   setComparison,
   onComparisonPreview,
   onEditScenario,
+  onEditLinks,
   satText,
   constText,
   gsText,
@@ -131,7 +135,23 @@ export default function AnalysisTab({
 
   const groundStations = useMemo(() => (gsText ? parseGroundStationsToml(gsText) : []), [gsText]);
 
+  const [query, setQuery] = useState("");
+  const groups = useMemo(() => matchingAnalyses(query), [query]);
+  const missing = missingInput(analysisType, satellites.length, groundStations.length, islSettings);
+  const needsLinks = analysisType === "ISL経路タイムライン解析" && satellites.length > 0;
   const renderAnalysisComponent = () => {
+    if (missing) return (
+      <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
+        <p className="text-sm text-fg">{missing}</p>
+        <button className="analysis-primary-button" onClick={() => {
+          handleAnalysisClose();
+          if (needsLinks) onEditLinks();
+          else onEditScenario();
+        }}>
+          {needsLinks ? "衛星間リンクを設定" : "シナリオを編集"}
+        </button>
+      </div>
+    );
     switch (analysisType) {
       case "コンステレーション設計比較":
         return <Suspense fallback={<p className="p-4">比較画面を読み込み中…</p>}>
@@ -199,72 +219,55 @@ export default function AnalysisTab({
 
   return (
     <>
-      <PanelSection title="構想・比較" icon={<Columns3 />}>
-        <EntryButton icon={<Columns3 className="h-4 w-4" />} title="コンステレーション設計比較"
-          subtitle="地点・地域の要求達成率を同じ条件で比較・保存" onClick={() => handleAnalysisClick("コンステレーション設計比較")} />
-      </PanelSection>
-      <PanelSection title="通信・アクセス" icon={<Radio />}>
-        <EntryButton
-          icon={<Radio className="h-4 w-4" />}
-          title="地上局アクセス設計"
-          subtitle="衛星と地上局が見通せる時間帯を可視化"
-          onClick={() => handleAnalysisClick("地上局アクセス設計")}
-        />
-        <EntryButton
-          icon={<Globe2 className="h-4 w-4" />}
-          title="全球アクセス設計"
-          subtitle="選択した経線上の緯度別アクセスを評価"
-          onClick={() => handleAnalysisClick("全球アクセス設計")}
-        />
-        <EntryButton
-          icon={<SignalHigh className="h-4 w-4" />}
-          title="RF回線設計"
-          subtitle="Eb/N0 マージン・降雨減衰・パスごとのデータ量"
-          onClick={() => handleAnalysisClick("RF回線設計")}
-        />
-      </PanelSection>
-
-      <PanelSection title="軌道・電力" icon={<Rocket />}>
-        <EntryButton
-          icon={<Rocket className="h-4 w-4" />}
-          title="軌道寿命・推進剤設計"
-          subtitle="大気抵抗による軌道維持に必要な推進剤を試算"
-          onClick={() => handleAnalysisClick("軌道寿命・推進剤設計")}
-        />
-        <EntryButton
-          icon={<Sun className="h-4 w-4" />}
-          title="日照・電力成立性評価"
-          subtitle="日陰時間と発電量から電力収支を確認"
-          onClick={() => handleAnalysisClick("日照・電力成立性評価")}
-        />
-        <EntryButton
-          icon={<ShieldAlert className="h-4 w-4" />}
-          title="近接接近評価"
-          subtitle="衛星どうしの最接近（TCA）と衝突確率"
-          onClick={() => handleAnalysisClick("近接接近評価")}
-        />
-        <EntryButton
-          icon={<Calculator className="h-4 w-4" />}
-          title="軌道計算機"
-          subtitle="ΔV・SSO・食・回帰・寿命などの概算"
-          onClick={() => handleAnalysisClick("軌道計算機")}
-        />
-      </PanelSection>
-
-      {/* ISL経路タイムライン解析のエントリは通信タブの結果カード(「タイムライン解析を開く」)に
-          集約した — requestedAnalysis 経由でのみここのモーダルが開く */}
+      <div className="mb-3 space-y-2">
+        <label className="relative block">
+          <Search className="absolute left-3 top-3 size-4 text-fg-muted" aria-hidden />
+          <input type="search" data-slot="search" aria-label="解析を検索" placeholder="目的や用語で検索（例 通信、燃料）"
+            className="h-10 w-full rounded-lg border border-line-strong bg-sunken pl-9 pr-3 text-[13px]"
+            value={query} onChange={e => setQuery(e.target.value)} />
+        </label>
+        <p className="text-xs text-fg-muted">シナリオの衛星 {satellites.length.toLocaleString()} 機 ・ 地上局 {groundStations.length} 局</p>
+      </div>
+      {groups.map(({ title, tools }) => (
+        <PanelSection key={title} title={title}>
+          {tools.map(tool => {
+            const Icon = icons[tool.name];
+            const hint = missingInput(tool.name, satellites.length, groundStations.length, islSettings);
+            return (
+              <EntryButton key={tool.name} icon={<Icon className="size-4" />} title={tool.name}
+                subtitle={tool.question} hint={hint} badge={<ChevronRight className="size-4 text-fg-muted" />}
+                onClick={() => handleAnalysisClick(tool.name)} />
+            );
+          })}
+        </PanelSection>
+      ))}
+      {!groups.length && (
+        <div className="py-6 text-center text-sm text-fg-muted" role="status">
+          該当する解析はありません
+          <button type="button" data-slot="button" className="mx-auto mt-3 block text-brand-text" onClick={() => setQuery("")}>すべて表示</button>
+        </div>
+      )}
       <Dialog open={analysisOpen} onOpenChange={(next) => { if (!next) handleAnalysisClose(); }}>
         <DialogContent className="analysis-modal gap-0" showCloseButton={false} aria-describedby={undefined}
           onOpenAutoFocus={(e) => { e.preventDefault(); titleRef.current?.focus(); }}
           onCloseAutoFocus={(e) => { if (openerRef.current?.isConnected) { e.preventDefault(); openerRef.current.focus(); } }}
           onInteractOutside={(e) => e.preventDefault()}>
           <div className="analysis-modal-header shrink-0">
-            <DialogTitle ref={titleRef} tabIndex={-1} className="text-base outline-none">{analysisType}</DialogTitle>
-            <button type="button" onClick={handleAnalysisClose} aria-label="解析を閉じる" className="analysis-close-button">✕</button>
+            <DialogTitle ref={titleRef} tabIndex={-1} className="flex min-w-0 items-center gap-2 text-base outline-none">
+              {analysisType && <ToolIcon type={analysisType} />}
+              {analysisType}
+            </DialogTitle>
+            <button type="button" onClick={handleAnalysisClose} aria-label="解析を閉じる" className="analysis-close-button"><X className="size-5" /></button>
           </div>
           <div className="min-h-0 flex-1">{analysisOpen && renderAnalysisComponent()}</div>
         </DialogContent>
       </Dialog>
     </>
   );
+}
+
+
+function ToolIcon({ type }: { type: Exclude<AnalysisType, ""> }) {
+  const Icon = icons[type];
+  return <Icon className="size-5 shrink-0 text-brand-text" aria-hidden />;
 }
