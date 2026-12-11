@@ -1,88 +1,11 @@
-/**
- * Type definitions for constellation configuration (editor side).
- *
- * The field set mirrors the TOML schema registry in
- * `constellationPatterns/fields.ts` one-for-one — the registry is the source of
- * truth for defaults, kinds and which pattern uses which key; this interface
- * just gives the editor a typed record. `ConstellationShell` is assignable to
- * `PatternShellInput`, so every pattern generator accepts it directly.
- */
+import type { PatternId, PatternShellInput } from "./constellationPatterns";
 
-import type { PatternId } from "./constellationPatterns";
-
-export interface ConstellationShell {
-  id: string;                    // UUID for React keys
-  name?: string;                 // Optional shell name
-  /** Design pattern. Undefined means `walker_delta`. */
+/** Editor shells have stable React keys and a validated pattern id. */
+export interface ConstellationShell extends PatternShellInput {
+  id: string;
   pattern?: PatternId;
-  count: number;                 // Total satellites (required)
-  planes: number;                // Number of orbital planes (required)
-  phasing?: number;              // Phasing between planes (default: 0, star: P/2)
-  apogee_altitude?: number;      // Altitude in km (default: 0)
-  eccentricity?: number;         // Orbital eccentricity (default: 0)
-  inclination?: number;          // Inclination in degrees (default: 0, star/soc: 90)
-  raan_start?: number;           // Starting RAAN in degrees (default: 0)
-  raan_range?: number;           // RAAN range in degrees (default: 360, star/soc: 180)
-  argp?: number;                 // Argument of perigee in degrees (default: 0)
-  mean_anomaly_0?: number;       // Initial mean anomaly in degrees (default: 0)
-
-  // --- walker_star / streets_of_coverage ---
-  /** Co-rotating plane spacing Δco (default: raan_range / planes). */
-  raan_spacing?: number;
-
-  // --- streets_of_coverage design inputs (planes/count are derived) ---
-  soc_min_elevation?: number;    // ε in degrees (default: 10)
-  soc_coverage_fold?: number;    // n-fold coverage (default: 1)
-  soc_target_latitude?: number;  // λ_n in degrees, 0 = global (default: 0)
-  soc_sats_per_plane?: number;   // S (default: 11)
-
-  // --- flower ---
-  flower_np?: number;            // Np — revolutions per repeat cycle
-  flower_nd?: number;            // Nd — repeat days
-  flower_fn?: number;            // Fn (default: 1)
-  flower_fd?: number;            // Fd — also the plane count (default: planes)
-  flower_fh?: number;            // Fh in 0..Nd-1 (default: 0)
-
-  // --- lattice_flower / necklace_flower ---
-  lfc_nc?: number;               // Nc in 0..No-1 (default: 0)
-
-  // --- necklace_flower ---
-  nec_pearls?: number;           // Nso — in-plane slots
-  nec_necklace?: number[];       // Occupied pearls, 1-based
-  nec_shift?: number;            // Shift k (default: 1)
-
-  // --- failure (attrition) model ---
-  /** Number of satellites removed as failed (default: 0). */
-  failed_count?: number;
-  /** Percentage of the shell removed as failed; wins over `failed_count` when > 0. */
-  failure_percent?: number;
-  /** Seed of the deterministic failure draw (default: 0). */
-  failure_seed?: number;
-
-  // --- repeat-ground-track memo (informational) ---
-  rgt_repeat_orbits?: number;
-  rgt_repeat_days?: number;
-
-  // --- mission wizard provenance (informational) ---
-  mission_objective?: string;
-  mission_min_elevation?: number;
-  mission_fold?: number;
-  mission_availability_target?: number;
-  mission_availability_basis?: string;
-  mission_region?: string;
-  mission_lat_min?: number;
-  mission_lat_max?: number;
-  mission_alt_min?: number;
-  mission_alt_max?: number;
-
-  // --- per-shell attitude override (see attitude/resolve.ts) ---
-  attitude_mode?: string;
-  attitude_station?: string;
-  attitude_ra_deg?: number;
-  attitude_dec_deg?: number;
-  attitude_eclipse_mode?: string;
-  attitude_track_station?: boolean;
-  attitude_slew_deg_s?: number;
+  count: number;
+  planes: number;
 }
 
 export interface ConstellationConfig {

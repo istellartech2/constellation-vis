@@ -18,92 +18,10 @@ import {
   type TomlScalar,
 } from "./constellationPatterns";
 
-/**
- * Kept as an `any`-returning alias so the historical `parseTomlValue` export
- * signature is unchanged; the shared implementation lives in
- * `constellationPatterns/tomlTable.ts`.
- */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function parseValue(raw: string): any {
-  return parseTomlScalar(raw);
-}
-
-function parseArrayTable(text: string, marker: string): Record<string, TomlScalar>[] {
-  return scanArrayTable(text, marker).rows;
-}
-
-/**
- * One `[[constellation.shells]]` block, as read from TOML.
- *
- * The eleven base fields keep their original required/optional shape (existing
- * callers and `scripts/analysis/analyze-settings-visibility.ts` depend on it); every
- * pattern-specific key is optional and flat, named exactly like its TOML key.
- */
-export interface ConstellationShellConfig {
-  name?: string;
-  count: number;
-  planes: number;
-  phasing?: number;
-  apogee_altitude: number;
-  eccentricity?: number;
-  inclination: number;
-  raan_range?: number;
-  raan_start?: number;
-  argp?: number;
-  mean_anomaly_0?: number;
-
-  /** Design pattern. Absent means `walker_delta` (pre-pattern TOML files). */
-  pattern?: string;
-
-  // walker_star / streets_of_coverage
-  raan_spacing?: number;
-
-  // streets_of_coverage design inputs
-  soc_min_elevation?: number;
-  soc_coverage_fold?: number;
-  soc_target_latitude?: number;
-  soc_sats_per_plane?: number;
-
-  // flower
-  flower_np?: number;
-  flower_nd?: number;
-  flower_fn?: number;
-  flower_fd?: number;
-  flower_fh?: number;
-
-  // lattice_flower / necklace_flower
-  lfc_nc?: number;
-
-  // necklace_flower
-  nec_pearls?: number;
-  nec_necklace?: number[];
-  nec_shift?: number;
-
-  // repeat-ground-track memo
-  rgt_repeat_orbits?: number;
-  rgt_repeat_days?: number;
-
-  // mission wizard provenance
-  mission_objective?: string;
-  mission_min_elevation?: number;
-  mission_fold?: number;
-  mission_availability_target?: number;
-  mission_availability_basis?: string;
-  mission_region?: string;
-  mission_lat_min?: number;
-  mission_lat_max?: number;
-  mission_alt_min?: number;
-  mission_alt_max?: number;
-
-  // --- per-shell attitude override (see attitude/resolve.ts) ---
-  attitude_mode?: string;
-  attitude_station?: string;
-  attitude_ra_deg?: number;
-  attitude_dec_deg?: number;
-  attitude_eclipse_mode?: string;
-  attitude_track_station?: boolean;
-  attitude_slew_deg_s?: number;
-}
+/** Runtime parsing fills these defaults even when the editor omits them. */
+const REQUIRED_FIELDS = ["count", "planes", "apogee_altitude", "inclination"] as const;
+type RequiredField = (typeof REQUIRED_FIELDS)[number];
+export type ConstellationShellConfig = PatternShellInput & Required<Pick<PatternShellInput, RequiredField>>;
 
 /** The eleven fields that existed before the multi-pattern schema. */
 export type BaseConstellationShellFields =
@@ -166,7 +84,7 @@ function generateFromShellsDetailed(con: ConstellationConfig, baseOffset: number
     nextSatnum = generated.nextSatnum;
     // Per-shell attitude: one shared override object for the whole shell. Only
     // attached when present, so scenarios without one serialize unchanged.
-    const attitude = attitudeOverrideFromRecord(shell as unknown as Record<string, unknown>);
+    const attitude = attitudeOverrideFromRecord(shell);
     if (attitude) {
       for (const spec of generated.specs) sats.push({ ...spec, attitude, attitudeSource: "shell" });
     } else {
@@ -211,19 +129,11 @@ export function generateShellRanges(con: ConstellationConfig, baseOffset: number
   return generateFromShellsDetailed(con, baseOffset).ranges;
 }
 
-/** Keys whose value must always be present in the parsed shell record. */
-/**
- * Keys `ConstellationShellConfig` declares as required. When the TOML omits
- * one, it is filled from the registry's pattern-aware `defaultFor` — never from
- * a hardcoded literal. `inclination` in particular defaults to 90 for
- * walker_star / streets_of_coverage, and the serializer omits any field equal
- * to that default, so a literal 0 here would silently turn a saved polar shell
- * into an equatorial one on reload.
- */
-const ALWAYS_PRESENT = new Set<string>(["count", "planes", "apogee_altitude", "inclination"]);
+// Omitted inclination is pattern-dependent (e.g. 90° for Walker Star).
+const ALWAYS_PRESENT = new Set<string>(REQUIRED_FIELDS);
 
 function shellFromRecord(row: Record<string, TomlScalar>): ConstellationShellConfig {
-  const shell: Record<string, unknown> = {
+  const shell: PatternShellInput = {
     name: typeof row.name === "string" ? row.name : undefined,
   };
 
@@ -247,7 +157,7 @@ function shellFromRecord(row: Record<string, TomlScalar>): ConstellationShellCon
     const raw = row[spec.key];
 
     if (ALWAYS_PRESENT.has(spec.key)) {
-      const fallback = defaultFor(spec.key, shell as PatternShellInput) ?? 0;
+      const fallback = defaultFor(spec.key, shell) ?? 0;
       shell[spec.key] = numberOrDefault(raw, fallback);
       continue;
     }
@@ -258,7 +168,7 @@ function shellFromRecord(row: Record<string, TomlScalar>): ConstellationShellCon
 
   // The ALWAYS_PRESENT keys were just filled in above, so the record does
   // satisfy the interface's required fields.
-  return shell as unknown as ConstellationShellConfig;
+  return shell as ConstellationShellConfig;
 }
 
 export function parseConstellationConfig(text: string): ConstellationConfig {
@@ -292,7 +202,7 @@ export function buildConstellation(
 }
 
 export function parseGroundStationsToml(text: string): GroundStation[] {
-  const entries = parseArrayTable(text, "groundstations");
+  const entries = scanArrayTable(text, "groundstations").rows;
 
   function parseVisibilityMode(value: unknown): VisibilityMode | undefined {
     if (
@@ -318,4 +228,4 @@ export function parseGroundStationsToml(text: string): GroundStation[] {
 }
 
 export type { PatternId };
-export { parseValue as parseTomlValue, generateFromShells };
+export { parseTomlScalar as parseTomlValue, generateFromShells };

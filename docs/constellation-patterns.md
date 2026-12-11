@@ -2,7 +2,7 @@
 
 「コンステレーション編集」ダイアログの各シェルは、6 つの設計方式(パターン)のいずれかで定義できる: **Walker Delta / Walker Star / Streets of Coverage / Flower / Lattice Flower(2D-LFC) / Necklace Flower**。本ドキュメントは各方式の意味・入力・数式・派生値・バリデーションと、方式を跨いで共通する仕組み(RGT ヘルパー、ISL の `planeSizes`/`wrapPlanes`)をまとめたリファレンスである。
 
-実装は `src/lib/constellationPatterns/` にあり、各方式は同じ `PatternGenerator` インターフェース(`plan` / `derive` / `validate`)を実装して `registry.ts` の `PATTERN_REGISTRY` に登録されている。TOML キーの一覧は `fields.ts` の `FIELD_REGISTRY` が唯一の情報源で、両パーサ(`tomlParsers.ts` / `constellationSerializer.ts`)・バリデーション・エディタ UI がここを読む。
+実装は `src/lib/constellationPatterns/` にあり、各方式は同じ `PatternGenerator` インターフェース(`plan` / `derive` / `validate`)を実装して `registry.ts` の `PATTERN_REGISTRY` に登録されている。TOML キーの一覧は `fields.ts` の `FIELD_REGISTRY` から各フィールドの TypeScript 型を導出する。両パーサ(`tomlParsers.ts` / `constellationSerializer.ts`)・バリデーション・エディタ UI がここを読む。
 
 ---
 

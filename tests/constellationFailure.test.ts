@@ -23,7 +23,7 @@ import { parseConstellationToml } from "../src/lib/tomlParsers";
 
 const EPOCH = new Date("2025-05-20T00:00:00Z");
 
-function walker(overrides: Partial<PatternShellInput> = {}): PatternShellInput {
+function walker(overrides: PatternShellInput = {}): PatternShellInput {
   return {
     count: 24,
     planes: 3,
@@ -31,7 +31,7 @@ function walker(overrides: Partial<PatternShellInput> = {}): PatternShellInput {
     apogee_altitude: 550,
     inclination: 53,
     ...overrides,
-  } as PatternShellInput;
+  };
 }
 
 describe("selectFailedIndices", () => {

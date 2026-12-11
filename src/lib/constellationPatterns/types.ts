@@ -7,17 +7,10 @@
  * `SatelliteSpec`/`OrbitalElements` *types* (type-only, erased at compile).
  */
 
-/** Identifier of a constellation design pattern (`pattern` key in TOML). */
-export type PatternId =
-  | "walker_delta"
-  | "walker_star"
-  | "streets_of_coverage"
-  | "flower"
-  | "lattice_flower"
-  | "necklace_flower";
+import type { ShellFields } from "./fields";
 
 /** Every known pattern id, in menu order (walker family first, flower family second). */
-export const PATTERN_IDS: readonly PatternId[] = [
+export const PATTERN_IDS = [
   "walker_delta",
   "walker_star",
   "streets_of_coverage",
@@ -25,6 +18,8 @@ export const PATTERN_IDS: readonly PatternId[] = [
   "lattice_flower",
   "necklace_flower",
 ] as const;
+
+export type PatternId = (typeof PATTERN_IDS)[number];
 
 /** Pattern used when `pattern` is omitted — preserves pre-pattern TOML files. */
 export const DEFAULT_PATTERN_ID: PatternId = "walker_delta";
@@ -61,71 +56,7 @@ export const PATTERN_SHORT_LABELS: Record<PatternId, string> = {
  * `pattern` is typed `string` rather than `PatternId` because a hand-edited
  * TOML file may contain anything; use `patternIdOf`/`isPatternId` to narrow.
  */
-export interface PatternShellInput {
-  name?: string;
-  pattern?: string;
-
-  // --- common ---
-  count?: number;
-  planes?: number;
-  phasing?: number;
-  apogee_altitude?: number;
-  eccentricity?: number;
-  inclination?: number;
-  raan_range?: number;
-  raan_start?: number;
-  argp?: number;
-  mean_anomaly_0?: number;
-
-  // --- walker_star / streets_of_coverage ---
-  raan_spacing?: number;
-
-  // --- streets_of_coverage ---
-  soc_min_elevation?: number;
-  soc_coverage_fold?: number;
-  soc_target_latitude?: number;
-  soc_sats_per_plane?: number;
-
-  // --- flower ---
-  flower_np?: number;
-  flower_nd?: number;
-  flower_fn?: number;
-  flower_fd?: number;
-  flower_fh?: number;
-
-  // --- lattice_flower / necklace_flower ---
-  lfc_nc?: number;
-
-  // --- necklace_flower ---
-  nec_pearls?: number;
-  nec_necklace?: number[];
-  nec_shift?: number;
-
-  // --- repeat-ground-track memo (all patterns, informational) ---
-  rgt_repeat_orbits?: number;
-  rgt_repeat_days?: number;
-
-  // --- mission wizard provenance (all patterns, informational) ---
-  mission_objective?: string;
-  mission_min_elevation?: number;
-  mission_fold?: number;
-  mission_availability_target?: number;
-  mission_availability_basis?: string;
-  mission_region?: string;
-  mission_lat_min?: number;
-  mission_lat_max?: number;
-  mission_alt_min?: number;
-  mission_alt_max?: number;
-
-  // --- per-shell attitude override (see attitude/resolve.ts) ---
-  attitude_mode?: string;
-  attitude_station?: string;
-  attitude_ra_deg?: number;
-  attitude_dec_deg?: number;
-  attitude_eclipse_mode?: string;
-  attitude_track_station?: boolean;
-  attitude_slew_deg_s?: number;
-}
+export type PatternShellInput = ShellFields & { name?: string };
 
 /** One satellite's Keplerian geometry (no epoch, no catalog number). */
 export interface SatelliteGeometry {

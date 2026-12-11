@@ -108,9 +108,8 @@ export function validateShell(shell: PatternShellInput, index: number): Validati
     });
   }
 
-  const record = shell as Record<string, unknown>;
   for (const key of NUMERIC_KEYS) {
-    const raw = record[key];
+    const raw = shell[key];
     if (raw === undefined || raw === null) continue;
     if (!Number.isFinite(Number(raw))) {
       errors.push({

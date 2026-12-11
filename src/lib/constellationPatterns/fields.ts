@@ -8,10 +8,24 @@
  * one produced "saving works but the 3D shape is different" bugs.
  */
 
-import type { PatternId, PatternShellInput } from "./types";
-import { patternIdOf } from "./types";
+import { patternIdOf, type PatternId, type PatternShellInput } from "./types";
 
-export type FieldKind = "number" | "int" | "string" | "intArray" | "boolean";
+type FieldValue = {
+  number: number;
+  int: number;
+  string: string;
+  intArray: number[];
+  boolean: boolean;
+};
+
+export type FieldKind = keyof FieldValue;
+
+/** Only these inputs determine the defaults of other fields. */
+interface DefaultContext {
+  pattern?: string;
+  planes?: number;
+  raan_range?: number;
+}
 
 export interface FieldSpec {
   key: string;
@@ -22,7 +36,7 @@ export interface FieldSpec {
    * shell so a default can depend on the pattern or on another field.
    * `undefined` means "no default": the field stays undefined.
    */
-  default?: number | ((shell: PatternShellInput) => number);
+  default?: number | ((shell: DefaultContext) => number);
   /** Patterns for which this key is meaningful. */
   patterns: readonly PatternId[] | "all";
   /** Digits used when serializing a `number` field. */
@@ -41,10 +55,10 @@ const LATTICE_LIKE: readonly PatternId[] = ["lattice_flower", "necklace_flower"]
 
 /** Walker-star and streets-of-coverage span half the sky and default to polar. */
 function isStarLike(shell: PatternShellInput): boolean {
-  return (STAR_LIKE as readonly string[]).includes(patternIdOf(shell));
+  return STAR_LIKE.includes(patternIdOf(shell));
 }
 
-export const FIELD_REGISTRY: readonly FieldSpec[] = [
+export const FIELD_REGISTRY = [
   { key: "pattern", kind: "string", patterns: "all" },
 
   // --- common ---
@@ -54,7 +68,7 @@ export const FIELD_REGISTRY: readonly FieldSpec[] = [
     key: "phasing",
     kind: "number",
     // Walker-star's canonical half-slot inter-plane offset is F = P/2.
-    default: (shell) => (patternIdOf(shell) === "walker_star" ? Number(shell.planes ?? 1) / 2 : 0),
+    default: (shell): number => (patternIdOf(shell) === "walker_star" ? Number(shell.planes ?? 1) / 2 : 0),
     patterns: WALKER_LIKE,
     // No `decimals`: phasing is serialized raw, so a fractional F such as 1/3
     // survives a save/load round trip instead of being clipped to 0.3333.
@@ -64,14 +78,14 @@ export const FIELD_REGISTRY: readonly FieldSpec[] = [
   {
     key: "inclination",
     kind: "number",
-    default: (shell) => (isStarLike(shell) ? 90 : 0),
+    default: (shell): number => (isStarLike(shell) ? 90 : 0),
     patterns: "all",
     decimals: 2,
   },
   {
     key: "raan_range",
     kind: "number",
-    default: (shell) => (isStarLike(shell) ? 180 : 360),
+    default: (shell): number => (isStarLike(shell) ? 180 : 360),
     patterns: "all",
     decimals: 2,
   },
@@ -85,7 +99,7 @@ export const FIELD_REGISTRY: readonly FieldSpec[] = [
     kind: "number",
     // Δco defaults to the *stored* span divided by the plane count (what the
     // star core falls back to), not the pattern default of raan_range.
-    default: (shell) => numberField("raan_range", shell) / Number(shell.planes ?? 1),
+    default: (shell): number => numberField("raan_range", shell) / Number(shell.planes ?? 1),
     patterns: STAR_LIKE,
     alwaysWrite: true,
     // Written raw: the seam width is `raan_range − (P−1)·Δco`, so rounding Δco
@@ -104,7 +118,7 @@ export const FIELD_REGISTRY: readonly FieldSpec[] = [
   { key: "flower_fn", kind: "int", default: 1, patterns: ["flower"] },
   // Fd *is* the plane count; `planes` is always written out as the derived
   // value, and an omitted flower_fd reads back from it.
-  { key: "flower_fd", kind: "int", default: (shell) => Number(shell.planes ?? 1), patterns: ["flower"] },
+  { key: "flower_fd", kind: "int", default: (shell): number => Number(shell.planes ?? 1), patterns: ["flower"] },
   { key: "flower_fh", kind: "int", default: 0, patterns: ["flower"] },
 
   // --- lattice_flower / necklace_flower ---
@@ -149,7 +163,13 @@ export const FIELD_REGISTRY: readonly FieldSpec[] = [
   { key: "attitude_eclipse_mode", kind: "string", patterns: "all" },
   { key: "attitude_track_station", kind: "boolean", patterns: "all" },
   { key: "attitude_slew_deg_s", kind: "number", patterns: "all" },
-];
+] as const satisfies readonly FieldSpec[];
+
+export type ShellFields = {
+  [Field in (typeof FIELD_REGISTRY)[number] as Field["key"]]?: FieldValue[Field["kind"]];
+};
+
+type NumericKey = Extract<(typeof FIELD_REGISTRY)[number], { kind: "number" | "int" }>["key"];
 
 const BY_KEY = new Map<string, FieldSpec>(FIELD_REGISTRY.map((f) => [f.key, f]));
 
@@ -179,23 +199,18 @@ export function defaultFor(key: string, shell: PatternShellInput): number | unde
   return typeof spec.default === "function" ? spec.default(shell) : spec.default;
 }
 
-/** `defaultFor` for fields known to have a numeric default. */
-function defaultNumber(key: string, shell: PatternShellInput): number {
-  return defaultFor(key, shell) ?? 0;
-}
-
 /**
  * Numeric field value with its pattern-aware default applied. Mirrors the
  * legacy `Number(shell.x ?? DEFAULT)` idiom so the generated elements stay
  * bit-identical.
  */
-export function numberField(key: string, shell: PatternShellInput): number {
-  const raw = (shell as Record<string, unknown>)[key];
-  if (raw === undefined || raw === null || raw === "") return defaultNumber(key, shell);
+export function numberField(key: NumericKey, shell: PatternShellInput): number {
+  const raw: unknown = shell[key];
+  if (raw === undefined || raw === null || raw === "") return defaultFor(key, shell) ?? 0;
   return Number(raw);
 }
 
 /** Integer field value with its default applied (truncated toward zero). */
-export function intField(key: string, shell: PatternShellInput): number {
+export function intField(key: NumericKey, shell: PatternShellInput): number {
   return Math.trunc(numberField(key, shell));
 }

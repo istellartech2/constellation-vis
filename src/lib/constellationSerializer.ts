@@ -81,7 +81,6 @@ function finalizeShell(row: Record<string, TomlScalar>): ConstellationShell {
   };
 
   for (const spec of FIELD_REGISTRY) {
-    if (spec.key === "name") continue;
     if (spec.key === "pattern") {
       shell.pattern = isPatternId(row.pattern) ? row.pattern : undefined;
       continue;
