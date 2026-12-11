@@ -121,6 +121,7 @@ export function useSatelliteScene(
     params.groundConeColor,
     params.fovConeHalfAngleDeg,
     params.fovConeColor,
+    params.fovConeMinHeight,
     params.fovConeAlongTrackDeg,
     params.fovConeCrossTrackDeg,
     params.satelliteVisibleColor,

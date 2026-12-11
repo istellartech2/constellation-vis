@@ -45,18 +45,12 @@ import {
   type SatellitePointStyle,
 } from "./satellitePointStyle";
 import { loadKMLFromURL } from "./kml";
-import {
-  boresightPointsAtEarth,
-  computeConeHeightForBoresight,
-  computeFovConeQuaternion,
-  computeTiltedConeHeight,
-} from "./orbitalCoordinates";
+import { FovLayer } from "./fovLayer";
 import {
   isPlainLvlhAttitude,
   isPlainLvlhContext,
   prepareAttitudeContext,
   satelliteAttitudeFromContext,
-  sensorBoresightEci,
   solarArrayIncidence,
   type AttitudeStateProvider,
   type AttitudeTimeContext,
@@ -83,8 +77,6 @@ import { EARTH_RADIUS_EQUATOR_KM, EARTH_RADIUS_POLAR_KM, EARTH_RADIUS_EQUATOR_M 
 /** Geostationary orbit radius (from Earth's centre) in kilometres. */
 const GEO_RADIUS_KM = 42164;
 
-const FOV_CONE_SEGMENTS = 32;
-const DOWN_AXIS = new THREE.Vector3(0, -1, 0);
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 const POINTER_DRAG_THRESHOLD_PX = 5;
 const DEFAULT_CAMERA_POSITION = new THREE.Vector3(0, 0, DEFAULT_CAMERA_DISTANCE);
@@ -117,19 +109,6 @@ const DEFAULT_SATELLITE_MODEL = "satellite-bus";
 const CLOSE_UP_ORBIT_WINDOW_MS = 15 * 60_000;
 /** Vertex capacity of the dense segment (~90 are used). */
 const CLOSE_UP_ORBIT_MAX_POINTS = 256;
-/** FOV cones whose boresight misses the Earth: grey, fainter. */
-const FOV_CONE_MISS_COLOR = 0x9aa0a6;
-const FOV_CONE_OPACITY = 0.16;
-const FOV_CONE_MISS_OPACITY = 0.08;
-/**
- * Dashed boresight drawn along each grey cone (same length as the cone), so a
- * sensor that does not look at the Earth reads as "pointing elsewhere" even
- * on the black sky where the faint grey cone almost disappears. Dash and gap
- * in Earth radii (~45 km / ~30 km).
- */
-const FOV_MISS_BORESIGHT_OPACITY = 0.75;
-const FOV_MISS_BORESIGHT_DASH = 0.007;
-const FOV_MISS_BORESIGHT_GAP = 0.0047;
 /** Below ~5 m/s of horizontal speed the flight direction is taken from the track ahead. */
 const TRAJECTORY_FOLLOW_MIN_HORIZONTAL_SPEED_SQ = (5 * SCENE_UNITS_PER_M) ** 2;
 const TRAJECTORY_FOLLOW_ZOOM_SPEED = 3;
@@ -409,7 +388,6 @@ export default class SatelliteScene {
    * nothing near the satellite is quantised to float32 at |r| ≈ 1 (~0.5 m).
    */
   private readonly renderOrigin = new THREE.Vector3();
-  private readonly originScratch = new THREE.Vector3();
   private groundTrack: GroundTrack | null = null;
 
   private currentSimDate: Date;
@@ -420,21 +398,7 @@ export default class SatelliteScene {
   private satMaterial: THREE.PointsMaterial;
   private groundGeometry: THREE.BufferGeometry;
   private groundMaterial: THREE.PointsMaterial;
-  private fovConeGeometry: THREE.ConeGeometry;
-  private fovConeMaterial: THREE.MeshBasicMaterial;
-  /** One instance per drawn FOV cone (every satellite in CPU mode, the focus subset in mass mode). */
-  private readonly fovCones: THREE.InstancedMesh;
-  private fovConeCount = 0;
-  /** Cones whose boresight misses the Earth (non-地球指向 attitudes): grey, fainter; shares the geometry. */
-  private readonly fovMissMaterial: THREE.MeshBasicMaterial;
-  private readonly fovMissCones: THREE.InstancedMesh;
-  private fovMissCount = 0;
-  /** Dashed boresight line per grey cone (2 vertices each, filled in pushAttitudeFovCone). */
-  private readonly fovMissBoresightGeometry: THREE.BufferGeometry;
-  private readonly fovMissBoresightPositions: Float32Array;
-  private readonly fovMissBoresightDistances: Float32Array;
-  private readonly fovMissBoresightMaterial: THREE.LineDashedMaterial;
-  private readonly fovMissBoresights: THREE.LineSegments;
+  private readonly fov: FovLayer;
   /**
    * Editor satellites' resolved attitude (global setting + shell/satellite
    * overrides, attitude/resolve.ts), bucketed by equal settings. Rebuilt
@@ -450,11 +414,9 @@ export default class SatelliteScene {
   /** Past-state lookups of editor satellites for the slew limit, by index (created on demand). */
   private readonly attitudeStateProviders = new Map<number, AttitudeStateProvider>();
   private readonly attitudeQuat: AttitudeQuaternion = { w: 1, x: 0, y: 0, z: 0 };
-  private readonly fovConeColor: THREE.Color;
   private readonly satelliteVisibleColor: THREE.Color;
   private readonly satelliteHiddenColor: THREE.Color;
   private readonly satelliteSelectedColor: THREE.Color;
-  private readonly fovConeMinHeight: number;
 
   private readonly isl: IslLayer;
   private readonly satEciPositions: Vec3[];
@@ -611,12 +573,9 @@ export default class SatelliteScene {
     );
     this.scene.add(this.sunlight);
 
-    this.fovConeColor = new THREE.Color(this.params.fovConeColor);
     this.satelliteVisibleColor = new THREE.Color(this.params.satelliteVisibleColor);
     this.satelliteHiddenColor = new THREE.Color(this.params.satelliteHiddenColor);
     this.satelliteSelectedColor = new THREE.Color(this.params.satelliteSelectedColor);
-    const minHeight = Math.max(this.params.fovConeMinHeight, 0.001);
-    this.fovConeMinHeight = minHeight;
 
     this.earth = new EarthLayer(this.renderer, params);
     this.scene.add(this.earth.group);
@@ -733,75 +692,7 @@ export default class SatelliteScene {
       this.massLayer ? this.propagateIndex(index, this.currentSimDate)?.position : this.satEciPositions[index],
     );
 
-    // Deferred until ISL is actually enabled: most sessions never turn
-    // it on, so spawning a worker + shipping the full satellite list to it on
-    // every scene construction would be pure overhead for them.
-
-    const fovHalfAngleRad = THREE.MathUtils.degToRad(
-      THREE.MathUtils.clamp(this.params.fovConeHalfAngleDeg, 1, 89.9),
-    );
-    this.fovConeGeometry = new THREE.ConeGeometry(
-      Math.tan(fovHalfAngleRad),
-      1,
-      FOV_CONE_SEGMENTS,
-      1,
-      true,
-    );
-    this.fovConeGeometry.translate(0, -0.5, 0);
-    this.fovConeMaterial = new THREE.MeshBasicMaterial({
-      color: this.fovConeColor,
-      transparent: true,
-      opacity: FOV_CONE_OPACITY,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    this.fovCones = new THREE.InstancedMesh(
-      this.fovConeGeometry,
-      this.fovConeMaterial,
-      Math.max(1, this.massLayer ? MASS_FOCUS_LIMIT + 1 : this.satRecs.length),
-    );
-    this.fovCones.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.fovCones.frustumCulled = false;
-    this.fovCones.count = 0;
-    this.scene.add(this.fovCones);
-    this.fovMissMaterial = new THREE.MeshBasicMaterial({
-      color: FOV_CONE_MISS_COLOR,
-      transparent: true,
-      opacity: FOV_CONE_MISS_OPACITY,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    this.fovMissCones = new THREE.InstancedMesh(
-      this.fovConeGeometry,
-      this.fovMissMaterial,
-      Math.max(1, this.massLayer ? MASS_FOCUS_LIMIT + 1 : this.satRecs.length),
-    );
-    this.fovMissCones.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.fovMissCones.frustumCulled = false;
-    this.fovMissCones.count = 0;
-    this.scene.add(this.fovMissCones);
-    const missCapacity = this.fovMissCones.instanceMatrix.count;
-    this.fovMissBoresightPositions = new Float32Array(missCapacity * 2 * 3);
-    this.fovMissBoresightDistances = new Float32Array(missCapacity * 2);
-    this.fovMissBoresightGeometry = new THREE.BufferGeometry();
-    const boresightPos = new THREE.BufferAttribute(this.fovMissBoresightPositions, 3);
-    boresightPos.setUsage(THREE.DynamicDrawUsage);
-    const boresightDist = new THREE.BufferAttribute(this.fovMissBoresightDistances, 1);
-    boresightDist.setUsage(THREE.DynamicDrawUsage);
-    this.fovMissBoresightGeometry.setAttribute("position", boresightPos);
-    this.fovMissBoresightGeometry.setAttribute("lineDistance", boresightDist);
-    this.fovMissBoresightGeometry.setDrawRange(0, 0);
-    this.fovMissBoresightMaterial = new THREE.LineDashedMaterial({
-      color: FOV_CONE_MISS_COLOR,
-      transparent: true,
-      opacity: FOV_MISS_BORESIGHT_OPACITY,
-      depthWrite: false,
-      dashSize: FOV_MISS_BORESIGHT_DASH,
-      gapSize: FOV_MISS_BORESIGHT_GAP,
-    });
-    this.fovMissBoresights = new THREE.LineSegments(this.fovMissBoresightGeometry, this.fovMissBoresightMaterial);
-    this.fovMissBoresights.frustumCulled = false;
-    this.scene.add(this.fovMissBoresights);
+    this.fov = new FovLayer(this.scene, params, this.massLayer ? MASS_FOCUS_LIMIT + 1 : this.satRecs.length);
 
     this.scene.add(satPoints);
     this.scene.add(groundPoints);
@@ -1468,21 +1359,8 @@ export default class SatelliteScene {
     this.satelliteVisibleColor.set(next.satelliteVisibleColor);
     this.satelliteHiddenColor.set(next.satelliteHiddenColor);
     this.satelliteSelectedColor.set(next.satelliteSelectedColor);
-    this.fovConeColor.set(next.fovConeColor);
+    this.fov.updateParams(next);
     this.stations.updateParams(next);
-
-    // FOV cone geometry depends on the half-angle.
-    if (next.fovConeHalfAngleDeg !== prev.fovConeHalfAngleDeg) {
-      const rad = THREE.MathUtils.degToRad(
-        THREE.MathUtils.clamp(next.fovConeHalfAngleDeg, 1, 89.9),
-      );
-      const geo = new THREE.ConeGeometry(Math.tan(rad), 1, FOV_CONE_SEGMENTS, 1, true);
-      geo.translate(0, -0.5, 0);
-      this.fovConeGeometry.dispose();
-      this.fovConeGeometry = geo;
-      this.fovCones.geometry = geo;
-      this.fovMissCones.geometry = geo;
-    }
   }
 
   private resetPointerInteraction() {
@@ -1615,9 +1493,9 @@ export default class SatelliteScene {
         toScene(p.x, p.y, p.z, this.renderOrigin);
       }
     }
-    for (const object of [this.fovCones, this.fovMissCones, this.fovMissBoresights, this.stations.links, this.isl.lines]) {
-      object.position.copy(this.renderOrigin);
-    }
+    this.fov.beginFrame(this.renderOrigin);
+    this.stations.links.position.copy(this.renderOrigin);
+    this.isl.lines.position.copy(this.renderOrigin);
   }
 
   /**
@@ -1768,11 +1646,6 @@ export default class SatelliteScene {
 
     const gmst = rotAngle;
     const stations = this.stations.beginFrame(gmst);
-    const halfAngleRad = THREE.MathUtils.degToRad(
-      THREE.MathUtils.clamp(this.params.fovConeHalfAngleDeg, 0.1, 89.5),
-    );
-    const sinHalfAngle = Math.sin(halfAngleRad);
-    const cosHalfAngle = Math.cos(halfAngleRad);
     let hasSelectedSat = false;
 
     if (this.params.stationInfoRef && this.params.stationInfoRef.current && this.selectedStationIndex !== null) {
@@ -1784,8 +1657,6 @@ export default class SatelliteScene {
       this.params.stationInfoRef.current.style.top = `${y}px`;
     }
 
-    this.fovConeCount = 0;
-    this.fovMissCount = 0;
     // One attitude context per frame per attitude group (null: 地球指向 → today's path).
     this.prepareFrameAttitudes(simDate);
     const satPosition = this.tempVectorB;
@@ -1827,7 +1698,7 @@ export default class SatelliteScene {
         }
 
         if (this.params.showSatelliteFovCones) {
-          this.pushFovCone(i, pv.position, pv.velocity ?? null, satPosition, sinHalfAngle, cosHalfAngle);
+          this.pushFovCone(i, pv.position, pv.velocity ?? null, satPosition);
         }
       } else {
         // Propagation failed: explicitly mark satellite as hidden (no link, no cone).
@@ -1841,7 +1712,7 @@ export default class SatelliteScene {
       const simMs = simDate.getTime();
       this.renderer.getDrawingBufferSize(this.drawingBufferSize);
       const pointScale = this.drawingBufferSize.y / 2;
-      if (this.massLayer) this.updateMassLayer(simMs, stations, pointScale, sinHalfAngle, cosHalfAngle);
+      if (this.massLayer) this.updateMassLayer(simMs, stations, pointScale);
       this.catalogLayer?.update(simMs, stations, pointScale);
     }
 
@@ -1856,21 +1727,13 @@ export default class SatelliteScene {
         this.follow.track(satPosition, st.velocity);
         hasSelectedSat = true;
         if (this.params.showSatelliteFovCones && selected < this.satCount) {
-          this.pushFovCone(selected, st.position, st.velocity, satPosition, sinHalfAngle, cosHalfAngle);
+          this.pushFovCone(selected, st.position, st.velocity, satPosition);
         }
       }
     }
 
     this.stations.finishLinks();
-    this.fovCones.count = this.fovConeCount;
-    this.fovCones.instanceMatrix.needsUpdate = true;
-    this.fovMissCones.count = this.fovMissCount;
-    if (this.fovMissCount > 0) this.fovMissCones.instanceMatrix.needsUpdate = true;
-    this.fovMissBoresightGeometry.setDrawRange(0, this.fovMissCount * 2);
-    if (this.fovMissCount > 0) {
-      this.fovMissBoresightGeometry.getAttribute("position").needsUpdate = true;
-      this.fovMissBoresightGeometry.getAttribute("lineDistance").needsUpdate = true;
-    }
+    this.fov.finishFrame();
 
     if (this.satRecs.length > 0) {
       this.satPosAttr.needsUpdate = true;
@@ -2495,127 +2358,20 @@ export default class SatelliteScene {
     this.massLayer?.setSelectedPointHidden(hidden);
   }
 
-  private readonly coneMatrix = new THREE.Matrix4();
-  private readonly coneQuaternion = new THREE.Quaternion();
-  private readonly coneScale = new THREE.Vector3();
-  private readonly coneDirection = new THREE.Vector3();
-
-  /**
-   * Append one FOV cone instance. 地球指向 (the default): today's exact
-   * geometry, skipped when the cone does not reach the Earth. Other
-   * attitudes (satellite `index`'s resolved setting, shell/satellite overrides
-   * included): the boresight of this frame's attitude law; a cone whose axis
-   * misses the Earth is drawn grey and fainter (to its edge's Earth
-   * intersection, else to the satellite's altitude).
-   */
   private pushFovCone(
     index: number,
     positionEci: Vec3,
     velocityEci: Vec3 | null,
     satPosition: THREE.Vector3,
-    sinHalfAngle: number,
-    cosHalfAngle: number,
   ) {
     const attitude = this.frameAttitudes[this.satAttitudeGroup?.[index] ?? 0];
-    if (attitude) {
-      this.pushAttitudeFovCone(index, attitude, positionEci, velocityEci, satPosition);
+    if (!attitude) {
+      this.fov.pushEarthPointing(positionEci, velocityEci, satPosition);
       return;
     }
-    if (this.fovConeCount >= this.fovCones.instanceMatrix.count) return;
-    const hasTilt = this.params.fovConeAlongTrackDeg !== 0 || this.params.fovConeCrossTrackDeg !== 0;
-    let coneHeightKm: number | null = null;
-    if (hasTilt && velocityEci) {
-      // Use ray-sphere intersection for tilted cones
-      coneHeightKm = computeTiltedConeHeight(
-        positionEci,
-        velocityEci,
-        this.params.fovConeAlongTrackDeg,
-        this.params.fovConeCrossTrackDeg,
-        this.params.fovConeHalfAngleDeg,
-        EARTH_RADIUS_EQUATOR_KM,
-      );
-    } else {
-      // Use nadir-based calculation for non-tilted cones
-      const { x, y, z } = positionEci;
-      const rSat = Math.sqrt(x * x + y * y + z * z);
-      const sinTerm = rSat * sinHalfAngle;
-      const underRoot = (EARTH_RADIUS_EQUATOR_KM * EARTH_RADIUS_EQUATOR_KM) - (sinTerm * sinTerm);
-      if (underRoot > 0 && sinHalfAngle > 0) {
-        const slantLengthKm = rSat * cosHalfAngle - Math.sqrt(underRoot);
-        if (slantLengthKm > 0) coneHeightKm = slantLengthKm * cosHalfAngle;
-      }
-    }
-    if (coneHeightKm === null || coneHeightKm <= 0) return;
-
-    // Use the LVLH frame when velocity is available, else point at nadir.
-    const fovQuat = velocityEci
-      ? computeFovConeQuaternion(
-        positionEci,
-        velocityEci,
-        this.params.fovConeAlongTrackDeg,
-        this.params.fovConeCrossTrackDeg,
-      )
-      : null;
-    if (fovQuat) {
-      this.coneQuaternion.copy(fovQuat);
-    } else {
-      this.coneDirection.copy(satPosition).normalize().negate();
-      if (this.coneDirection.lengthSq() === 0) return;
-      this.coneQuaternion.setFromUnitVectors(DOWN_AXIS, this.coneDirection);
-    }
-    const normalizedHeight = coneHeightKm / EARTH_RADIUS_EQUATOR_KM;
-    this.coneScale.setScalar(Math.max(normalizedHeight, this.fovConeMinHeight));
-    this.coneMatrix.compose(this.originScratch.copy(satPosition).sub(this.renderOrigin), this.coneQuaternion, this.coneScale);
-    this.fovCones.setMatrixAt(this.fovConeCount++, this.coneMatrix);
-  }
-
-  private readonly boresightScratch = { x: 0, y: 0, z: 0 };
-
-  private pushAttitudeFovCone(
-    index: number,
-    ctx: AttitudeTimeContext,
-    positionEci: Vec3,
-    velocityEci: Vec3 | null,
-    satPosition: THREE.Vector3,
-  ) {
     const stateAt = this.satCount <= CONE_SLEW_MAX_SATELLITES ? this.attitudeStateProvider(index) : undefined;
-    const q = satelliteAttitudeFromContext(positionEci, velocityEci ?? undefined, ctx, this.attitudeQuat, stateAt);
-    const dir = sensorBoresightEci(q, this.params.fovConeAlongTrackDeg, this.params.fovConeCrossTrackDeg, this.boresightScratch);
-    const hits = boresightPointsAtEarth(positionEci, dir, EARTH_RADIUS_EQUATOR_KM);
-    const mesh = hits ? this.fovCones : this.fovMissCones;
-    const count = hits ? this.fovConeCount : this.fovMissCount;
-    if (count >= mesh.instanceMatrix.count) return;
-    let heightKm = computeConeHeightForBoresight(positionEci, dir, this.params.fovConeHalfAngleDeg, EARTH_RADIUS_EQUATOR_KM);
-    if (heightKm === null || heightKm <= 0) {
-      if (hits) return;
-      const r = Math.hypot(positionEci.x, positionEci.y, positionEci.z);
-      heightKm = Math.max(r - EARTH_RADIUS_EQUATOR_KM, 0);
-    }
-    this.coneDirection.set(dir.x, dir.z, -dir.y);
-    if (this.coneDirection.lengthSq() === 0) return;
-    this.coneQuaternion.setFromUnitVectors(DOWN_AXIS, this.coneDirection.normalize());
-    const height = Math.max(heightKm / EARTH_RADIUS_EQUATOR_KM, this.fovConeMinHeight);
-    this.coneScale.setScalar(height);
-    const local = this.originScratch.copy(satPosition).sub(this.renderOrigin);
-    this.coneMatrix.compose(local, this.coneQuaternion, this.coneScale);
-    mesh.setMatrixAt(count, this.coneMatrix);
-    if (hits) {
-      this.fovConeCount++;
-      return;
-    }
-    // Dashed boresight from the satellite along the cone axis, cone height long.
-    const pos = this.fovMissBoresightPositions;
-    const d = this.coneDirection;
-    const o = count * 6;
-    pos[o] = local.x;
-    pos[o + 1] = local.y;
-    pos[o + 2] = local.z;
-    pos[o + 3] = local.x + d.x * height;
-    pos[o + 4] = local.y + d.y * height;
-    pos[o + 5] = local.z + d.z * height;
-    this.fovMissBoresightDistances[count * 2] = 0;
-    this.fovMissBoresightDistances[count * 2 + 1] = height;
-    this.fovMissCount++;
+    const q = satelliteAttitudeFromContext(positionEci, velocityEci ?? undefined, attitude, this.attitudeQuat, stateAt);
+    this.fov.pushAttitude(q, positionEci, satPosition);
   }
 
   private readonly drawingBufferSize = new THREE.Vector2();
@@ -2629,8 +2385,6 @@ export default class SatelliteScene {
     simMs: number,
     stations: MassStation[],
     pointScale: number,
-    sinHalfAngle: number,
-    cosHalfAngle: number,
   ) {
     const layer = this.massLayer!;
     layer.update(simMs, stations, pointScale);
@@ -2646,7 +2400,7 @@ export default class SatelliteScene {
       if (!stationSeesPoint(stations[s], st.position.x, st.position.y, st.position.z)) continue;
       toScene(st.position.x, st.position.y, st.position.z, satPosition);
       this.stations.addLink(s, satPosition);
-      if (conesOn && i !== lastSat) this.pushFovCone(i, st.position, st.velocity, satPosition, sinHalfAngle, cosHalfAngle);
+      if (conesOn && i !== lastSat) this.pushFovCone(i, st.position, st.velocity, satPosition);
       lastSat = i;
     }
   }
@@ -2717,10 +2471,7 @@ export default class SatelliteScene {
     // Dispose all geometries
     this.satGeometry.dispose();
     this.groundGeometry.dispose();
-    this.fovConeGeometry.dispose();
-    this.fovCones.dispose();
-    this.fovMissCones.dispose();
-    this.fovMissBoresightGeometry.dispose();
+    this.fov.dispose();
     this.massLayer?.dispose();
     this.catalogLayer?.dispose();
     this.catalogLayer = null;
@@ -2730,9 +2481,6 @@ export default class SatelliteScene {
     if (this.satMaterial.map) this.satMaterial.map.dispose();
     this.groundMaterial.dispose();
     if (this.groundMaterial.map) this.groundMaterial.map.dispose();
-    this.fovConeMaterial.dispose();
-    this.fovMissMaterial.dispose();
-    this.fovMissBoresightMaterial.dispose();
     this.earth.dispose();
 
     // Dispose graticule, ecliptic, geo orbit, and sun dot
