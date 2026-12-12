@@ -2,9 +2,18 @@
 
 ## Versioning
 
-The project is in initial development. The first planned release is `0.1.0`; until `1.0.0`, saved scenarios, CLI behavior and output, and the AI API may change incompatibly. Increase the minor version for feature changes (`0.1.0` → `0.2.0`) and the patch version for bug fixes (`0.1.0` → `0.1.1`). Describe breaking changes and migration steps in the release notes, including when a bug fix is incompatible. Decide what compatibility is promised before adopting `1.0.0`.
+The project is in initial development. Until `1.0.0`, saved scenarios, CLI behavior and output, and the AI API may change incompatibly. Increase the minor version for feature changes (`0.1.0` → `0.2.0`) and the patch version for bug fixes (`0.1.0` → `0.1.1`). Describe breaking changes and migration steps in the release notes, including when a bug fix is incompatible. Decide what compatibility is promised before adopting `1.0.0`.
 
 `package.json` is the source of the app and CLI version; CLI help, `--version`, and the result's `generator.version` use it. The result's `schemaVersion` describes the output format, not the application release, and changes only when its schema requires it.
+
+## v0.3.0
+
+- New tools cover regional constellation comparisons, orbital calculations, RF link budgets and conjunction assessment. Trajectory playback, satellite attitude, 3D model imports and the Flight 15 guided tour are available in the viewer.
+- The scenario editor protects unsaved edits. Both ground station and satellite visibility controls are at the top of the communications tab. AI session sharing is under **シナリオ → AI連携**.
+- The global access heatmap supports tap-to-zoom and shows individual 10-second samples. RF link estimates now identify the simplified model and its assumptions.
+- The close-up camera draws a smoothly interpolated orbit and fades distant sections near the vanishing point.
+- **CSV migration** — The global access heatmap CSV now contains integer counts every 10 seconds. To reproduce the previous two-minute averages, group consecutive rows in blocks of 12 from the first timestamp, average each latitude column and keep the first timestamp of each block. Include the final partial block. The latitude interval remains 1°.
+- The CLI requires Bun 1.4.4 or later. Run `bun run build:cli` and then `dist/constelation-cli analyze dist/example-scenario.toml --summary-only`. The CLI output schema version is unchanged.
 
 ## Prepare a release
 
