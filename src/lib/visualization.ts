@@ -1505,10 +1505,10 @@ export default class SatelliteScene {
 
     if (!this.closeUpOrbit) {
       this.closeUpOrbit = new CloseUpOrbit(this.orbitPeriodMinutes(sel), line.material.color,
-        date => this.propagateIndex(sel, date)?.position);
+        date => this.propagateIndex(sel, date));
       this.scene.add(this.closeUpOrbit.line);
     }
-    this.closeUpOrbit.update(simDate.getTime(), this.renderOrigin);
+    this.closeUpOrbit.update(simDate.getTime(), this.renderOrigin, this.rideSatWorldVel);
   }
 
   private animate = () => {
