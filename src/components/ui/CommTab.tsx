@@ -93,6 +93,49 @@ export default function CommTab({
   const [editing, setEditing] = useState(false);
   return (
     <div>
+      <PanelSection title="コーンで表示" icon={<ScanEye />}>
+        <CheckRow
+          id="gs-cones"
+          checked={display.showGroundStationCones}
+          onChange={(v) => onDisplayChange({ showGroundStationCones: v })}
+          label="地上局から見える範囲"
+        />
+        <CheckRow
+          id="sat-fov-cones"
+          checked={display.showSatelliteFovCones}
+          onChange={(v) => onDisplayChange({ showSatelliteFovCones: v })}
+          label="衛星センサの視野"
+        />
+        <CollapsibleSubsection title="コーンの色・長さ">
+          <div className="space-y-3">
+            <ColorRow
+              label="地上局から見える範囲の色"
+              value={display.groundConeColor}
+              onChange={(c) => onDisplayChange({ groundConeColor: c })}
+            />
+            <FieldSlider
+              label="地上局のコーンの長さ"
+              value={display.groundConeDistanceKm}
+              min={100}
+              max={20000}
+              step={50}
+              format={(v) => `${Math.round(v).toLocaleString()} km`}
+              help="3D に描くコーンの長さです(見た目のみ)。開き角は各地上局の最低仰角です。"
+              onChange={(v) => onDisplayChange({ groundConeDistanceKm: v })}
+            />
+            <ColorRow
+              label="衛星センサの視野の色"
+              value={display.fovConeColor}
+              onChange={(c) => onDisplayChange({ fovConeColor: c })}
+            />
+            <p className="text-[11px] text-fg-subtle">
+              コーンの最小の高さ {fovConeMinHeight.toFixed(2)}R<sub>⊕</sub>（約{" "}
+              {Math.round(fovConeMinHeight * EARTH_RADIUS_EQUATOR_KM).toLocaleString()} km）
+            </p>
+            <p className="text-[11px] text-fg-subtle">センサが地球を向いていない衛星のコーンは灰色で薄く表示します。</p>
+          </div>
+        </CollapsibleSubsection>
+      </PanelSection>
       <PanelNavigation<CommSection> label="通信の設定" value={section} onChange={onSectionChange}
         options={[
           { value: "stations", label: "地上局" },
@@ -151,31 +194,6 @@ export default function CommTab({
                   label="表示レイヤーも同じ色で塗り分ける"
                 />
               )}
-              <CheckRow
-                id="gs-cones"
-                checked={display.showGroundStationCones}
-                onChange={(v) => onDisplayChange({ showGroundStationCones: v })}
-                label="見える範囲をコーンで表示"
-              />
-              {display.showGroundStationCones && (
-                <Indented>
-                  <ColorRow
-                    label="コーンの色"
-                    value={display.groundConeColor}
-                    onChange={(c) => onDisplayChange({ groundConeColor: c })}
-                  />
-                  <FieldSlider
-                    label="コーンの長さ"
-                    value={display.groundConeDistanceKm}
-                    min={100}
-                    max={20000}
-                    step={50}
-                    format={(v) => `${Math.round(v).toLocaleString()} km`}
-                    help="3D に描くコーンの長さです(見た目のみ)。開き角は各地上局の最低仰角です。"
-                    onChange={(v) => onDisplayChange({ groundConeDistanceKm: v })}
-                  />
-                </Indented>
-              )}
             </FieldGroup>
           </div>
         </PanelSection>
@@ -233,29 +251,6 @@ export default function CommTab({
                 help="機体に対する角度です。地球指向では従来の傾きと同じです。正で軌道面の左側（−Y）へ傾けます。"
                 onChange={(v) => onDisplayChange({ fovConeCrossTrackDeg: v })}
               />
-            </FieldGroup>
-
-            <FieldGroup title="3D 表示">
-              <CheckRow
-                id="sat-fov-cones"
-                checked={display.showSatelliteFovCones}
-                onChange={(v) => onDisplayChange({ showSatelliteFovCones: v })}
-                label="視野をコーンで表示"
-              />
-              {display.showSatelliteFovCones && (
-                <Indented>
-                  <ColorRow
-                    label="コーンの色"
-                    value={display.fovConeColor}
-                    onChange={(c) => onDisplayChange({ fovConeColor: c })}
-                  />
-                  <p className="text-[11px] text-fg-subtle">
-                    コーンの最小の高さ {fovConeMinHeight.toFixed(2)}R<sub>⊕</sub>（約{" "}
-                    {Math.round(fovConeMinHeight * EARTH_RADIUS_EQUATOR_KM).toLocaleString()} km）
-                  </p>
-                  <p className="text-[11px] text-fg-subtle">センサが地球を向いていない衛星のコーンは灰色で薄く表示します。</p>
-                </Indented>
-              )}
             </FieldGroup>
           </div>
         </PanelSection>

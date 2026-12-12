@@ -4,7 +4,7 @@ This public application provides private, temporary browser sessions. No account
 
 ## Connect to a browser
 
-In the menu, open **シナリオ** and click **AI連携を開始してコピー**. This uploads the current scenario and display options to a temporary session and copies the instructions, including a secret editing key. Paste them into a trusted AI that can make HTTP requests, then describe the change. Changes are applied automatically. On localhost, use an agent on the same machine.
+In the menu, open **シナリオ**, expand **AI連携** and click **AI連携を開始してコピー**. This uploads the current scenario and display options to a temporary session and copies the instructions, including a secret editing key. Paste them into a trusted AI that can make HTTP requests, then describe the change. Changes are applied automatically. On localhost, use an agent on the same machine.
 
 **もう一度コピー** reuses the current session and its original expiry. If automatic copy fails, click **接続キーを含む文章を表示** and copy the text manually. The browser polls every two seconds while connected. Keep the page open; reloading loses the browser's credentials and requires a new session.
 

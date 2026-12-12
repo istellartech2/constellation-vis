@@ -134,72 +134,72 @@ export default function AiSessionPanel({ getScenario, onApply }: Props) {
   }
 
   return (
-    <section ref={panel} className="mb-3 space-y-2 border-t border-line pt-3 text-fg" aria-label="AI連携">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1.5 text-[13px] font-semibold">
-          <Sparkles className="size-4 text-brand-text" aria-hidden />AI連携
-        </h3>
-        {session && (
-          <span className="text-xs text-fg-muted">
-            <time dateTime={session.expiresAt}>{new Date(session.expiresAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}</time> まで有効
-          </span>
+    <section ref={panel} className="mb-3 border-t border-line text-fg" aria-label="AI連携">
+      <details className="group/ai space-y-2">
+        <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 text-xs text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden">
+          <Sparkles className="size-3.5" aria-hidden />AI連携
+          {session && (
+            <span className="text-xs text-fg-muted">
+              <time dateTime={session.expiresAt}>{new Date(session.expiresAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}</time> まで連携中
+            </span>
+          )}
+          <ChevronDown className="ml-auto size-4 group-open/ai:rotate-180" aria-hidden />
+        </summary>
+        {!session && (
+          <p className="text-xs leading-relaxed text-fg-muted">
+            コピーすると今の設定を1時間だけ共有します。AIからの変更は自動で反映されます。
+          </p>
         )}
-      </div>
+        {session && (
+          <div role="status" className="rounded-lg bg-sunken p-3 text-xs leading-relaxed">
+            {copied ? (
+              <>
+                <p className="flex items-center gap-1.5 font-medium text-success"><Check className="size-4" aria-hidden />コピーしました</p>
+                <p className="mt-1">AIに貼り付けて、変更したい内容を伝えてください。</p>
+                <p className="mt-1 text-fg-muted">例「地球を衛星写真にして、国境線を表示して」</p>
+              </>
+            ) : busy === "copy" ? "コピー中…" : (
+              <>
+                <p>自動コピーできませんでした。再試行するか、手動でコピーしてください。</p>
+                <button type="button" data-slot="button" className="mt-1 min-h-8 text-brand-text underline"
+                  aria-expanded={showCredentials} onClick={() => setShowCredentials(!showCredentials)}>
+                  {showCredentials ? "接続キーを隠す" : "接続キーを含む文章を表示"}
+                </button>
+                {showCredentials && (
+                  <textarea aria-label="AIに貼り付ける文章（秘密）" readOnly value={aiInstructions(origin, session)}
+                    onFocus={event => event.target.select()} onClick={event => event.currentTarget.select()}
+                    className="mt-2 h-28 w-full rounded border border-line-strong bg-raised p-2 font-mono text-xs" />
+                )}
+              </>
+            )}
+          </div>
+        )}
 
-      {!session && (
-        <p className="text-xs leading-relaxed text-fg-muted">
-          コピーすると今の設定を1時間だけ共有します。AIからの変更は自動で反映されます。
-        </p>
-      )}
-      {session && (
-        <div role="status" className="rounded-lg bg-sunken p-3 text-xs leading-relaxed">
-          {copied ? (
-            <>
-              <p className="flex items-center gap-1.5 font-medium text-success"><Check className="size-4" aria-hidden />コピーしました</p>
-              <p className="mt-1">AIに貼り付けて、変更したい内容を伝えてください。</p>
-              <p className="mt-1 text-fg-muted">例「地球を衛星写真にして、国境線を表示して」</p>
-            </>
-          ) : busy === "copy" ? "コピー中…" : (
-            <>
-              <p>自動コピーできませんでした。再試行するか、手動でコピーしてください。</p>
-              <button type="button" data-slot="button" className="mt-1 min-h-8 text-brand-text underline"
-                aria-expanded={showCredentials} onClick={() => setShowCredentials(!showCredentials)}>
-                {showCredentials ? "接続キーを隠す" : "接続キーを含む文章を表示"}
-              </button>
-              {showCredentials && (
-                <textarea aria-label="AIに貼り付ける文章（秘密）" readOnly value={aiInstructions(origin, session)}
-                  onFocus={event => event.target.select()} onClick={event => event.currentTarget.select()}
-                  className="mt-2 h-28 w-full rounded border border-line-strong bg-raised p-2 font-mono text-xs" />
-              )}
-            </>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" className="h-10 flex-1 gap-1.5 text-xs" disabled={!!busy} onClick={copy}>
+            {busy === "copy" ? <LoaderCircle className="animate-spin" aria-hidden /> : <Copy aria-hidden />}
+            {busy === "copy" ? "準備中…" : session ? "もう一度コピー" : "AI連携を開始してコピー"}
+          </Button>
+          {session && (
+            <Button size="sm" variant="ghost" className="h-10 gap-1 text-xs hover:text-danger" disabled={!!busy} onClick={end}>
+              <Unplug aria-hidden />{busy === "end" ? "終了中…" : "連携を終了"}
+            </Button>
           )}
         </div>
-      )}
 
-      <div className="flex gap-2">
-        <Button size="sm" variant="outline" className="h-10 flex-1 gap-1.5 text-xs" disabled={!!busy} onClick={copy}>
-          {busy === "copy" ? <LoaderCircle className="animate-spin" aria-hidden /> : <Copy aria-hidden />}
-          {busy === "copy" ? "準備中…" : session ? "もう一度コピー" : "AI連携を開始してコピー"}
-        </Button>
-        {session && (
-          <Button size="sm" variant="ghost" className="h-10 gap-1 text-xs hover:text-danger" disabled={!!busy} onClick={end}>
-            <Unplug aria-hidden />{busy === "end" ? "終了中…" : "連携を終了"}
-          </Button>
-        )}
-      </div>
-
-      {session && endError && <p role="alert" className="text-xs text-danger">終了できませんでした。もう一度「連携を終了」を押してください。</p>}
-      {status && <p role="status" className="text-xs leading-relaxed text-fg">{status}</p>}
-      <p className="text-xs leading-relaxed text-fg-muted">
-        {local ? "ローカル版のため、同じPCで動くAIに貼り付けてください。" : "HTTP通信に対応したAIが必要です。"}
-        {session ? "このページを開いたままにしてください。" : "信頼できるAIにだけ共有してください。"}
-      </p>
-      <details className="group text-xs text-fg-muted">
-        <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1 hover:text-fg [&::-webkit-details-marker]:hidden">
-          <ChevronDown className="size-3.5 group-open:rotate-180" aria-hidden />共有の範囲と終了方法
-        </summary>
-        <p className="leading-relaxed">コピーした文章には編集用の秘密のキーが含まれます。連携中のAIの変更は自動で反映され、手元での編集は上書きされることがあります。</p>
-        <p className="mt-1 leading-relaxed">開始時の設定はサーバーに一時保存されます。「連携を終了」で削除し、キーを無効にできます。再読み込みだけでは終了せず、開始から1時間で失効します。</p>
+        {session && endError && <p role="alert" className="text-xs text-danger">終了できませんでした。もう一度「連携を終了」を押してください。</p>}
+        {status && <p role="status" className="text-xs leading-relaxed text-fg">{status}</p>}
+        <p className="text-xs leading-relaxed text-fg-muted">
+          {local ? "ローカル版のため、同じPCで動くAIに貼り付けてください。" : "HTTP通信に対応したAIが必要です。"}
+          {session ? "このページを開いたままにしてください。" : "信頼できるAIにだけ共有してください。"}
+        </p>
+        <details className="group text-xs text-fg-muted">
+          <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1 hover:text-fg [&::-webkit-details-marker]:hidden">
+            <ChevronDown className="size-3.5 group-open:rotate-180" aria-hidden />共有の範囲と終了方法
+          </summary>
+          <p className="leading-relaxed">コピーした文章には編集用の秘密のキーが含まれます。連携中のAIの変更は自動で反映され、手元での編集は上書きされることがあります。</p>
+          <p className="mt-1 leading-relaxed">開始時の設定はサーバーに一時保存されます。「連携を終了」で削除し、キーを無効にできます。再読み込みだけでは終了せず、開始から1時間で失効します。</p>
+        </details>
       </details>
     </section>
   );

@@ -1,10 +1,11 @@
+import { useUiTheme } from "../../lib/uiTheme";
 import NoticeDialog from "./NoticeDialog";
 import PanelNavigation from "./PanelNavigation";
 import { useState, type RefObject } from "react";
 import SatelliteSizeControl from "./SatelliteSizeControl";
 import EarthTextureSelector from "./EarthTextureSelector";
 import { Button } from "./button";
-import { FileInput, Trash2, Globe, Satellite, Compass, Layers, FolderOpen, Bookmark, Save, Plus, X } from "lucide-react";
+import { Camera, SunMoon, FileInput, Trash2, Globe, Satellite, Compass, Layers, FolderOpen, Bookmark, Save, Plus, X } from "lucide-react";
 import PanelSection from "./PanelSection";
 import TrajectorySection, { type TrajectoryPlayback } from "./TrajectorySection";
 import ModelLibrarySection from "./ModelLibrarySection";
@@ -75,6 +76,7 @@ export default function OptionTab({
   onSectionChange,
   modelRequest,
 }: Props) {
+  const [theme, setTheme] = useUiTheme();
   const set = onDisplayChange;
   const [loadedKMLs, setLoadedKMLs] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -244,6 +246,15 @@ export default function OptionTab({
           />
           <p className="text-[11px] text-fg-subtle leading-snug">{VIEW_FRAME_NOTES[display.viewFrame]}</p>
         </PanelSection>
+
+        <PanelSection title="画面テーマ" icon={<SunMoon />}>
+          <SegmentedControl
+            ariaLabel="画面テーマ"
+            value={theme}
+            options={[{ value: "light", label: "ライト" }, { value: "dark", label: "ダーク" }]}
+            onChange={setTheme}
+          />
+        </PanelSection>
       </div>
       <div hidden={section !== "satellites"}>
         <PanelSection title="衛星" icon={<Satellite />}>
@@ -270,6 +281,10 @@ export default function OptionTab({
             value={display.satelliteSelectedColor}
             onChange={(c) => set({ satelliteSelectedColor: c })}
           />
+        </PanelSection>
+
+        <PanelSection title="近接カメラ専用" icon={<Camera />}>
+          <p className="text-xs text-fg-muted">衛星を選んで「近接」に切り替えると、機体に重ねて表示します。</p>
           <CheckRow
             id="sat-body-axes"
             checked={display.showBodyAxes}
@@ -282,7 +297,6 @@ export default function OptionTab({
             onChange={(v) => set({ showBodySunDirection: v })}
             label="機体から見た太陽方向を表示"
           />
-          <p className="text-[11px] text-fg-subtle leading-snug">近接カメラのときに表示されます</p>
         </PanelSection>
 
         <ModelLibrarySection

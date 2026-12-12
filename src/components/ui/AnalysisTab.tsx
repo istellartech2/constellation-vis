@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useState, useRef, type Dispatch, type SetStateAction } from "react";
 import { Dialog, DialogContent, DialogTitle } from "./dialog";
-import { Radio, Globe2, Rocket, Sun, Columns3, Calculator, SignalHigh, ShieldAlert, Waypoints, Search, ChevronRight, X } from "lucide-react";
+import { Radio, Globe2, Rocket, Sun, Columns3, Calculator, SignalHigh, ShieldAlert, Waypoints, ChevronRight, X } from "lucide-react";
 import StationAccessAnalysis from "../analysis/StationAccessAnalysis";
 import GlobalAccessAnalysis from "../analysis/GlobalAccessAnalysis";
 import OrbitMaintenanceAnalysis from "../analysis/OrbitMaintenanceAnalysis";
@@ -8,7 +8,7 @@ import SolarImpactAnalysis from "../analysis/SolarImpactAnalysis";
 import IslRoutingAnalysis from "../analysis/IslRoutingAnalysis";
 import PanelSection from "./PanelSection";
 import EntryButton from "./EntryButton";
-import { matchingAnalyses, missingInput, type AnalysisType } from "./analysisMenu";
+import { analysisGroups, missingInput, type AnalysisType } from "./analysisMenu";
 export type { AnalysisType } from "./analysisMenu";
 import type { SatelliteFovCriteria } from "../../lib/visibility";
 import type { SatelliteSpec } from "../../lib/satellites";
@@ -135,8 +135,7 @@ export default function AnalysisTab({
 
   const groundStations = useMemo(() => (gsText ? parseGroundStationsToml(gsText) : []), [gsText]);
 
-  const [query, setQuery] = useState("");
-  const groups = useMemo(() => matchingAnalyses(query), [query]);
+
   const missing = missingInput(analysisType, satellites.length, groundStations.length, islSettings);
   const needsLinks = analysisType === "ISL経路タイムライン解析" && satellites.length > 0;
   const renderAnalysisComponent = () => {
@@ -219,16 +218,8 @@ export default function AnalysisTab({
 
   return (
     <>
-      <div className="mb-3 space-y-2">
-        <label className="relative block">
-          <Search className="absolute left-3 top-3 size-4 text-fg-muted" aria-hidden />
-          <input type="search" data-slot="search" aria-label="解析を検索" placeholder="目的や用語で検索（例 通信、燃料）"
-            className="h-10 w-full rounded-lg border border-line-strong bg-sunken pl-9 pr-3 text-[13px]"
-            value={query} onChange={e => setQuery(e.target.value)} />
-        </label>
-        <p className="text-xs text-fg-muted">シナリオの衛星 {satellites.length.toLocaleString()} 機 ・ 地上局 {groundStations.length} 局</p>
-      </div>
-      {groups.map(({ title, tools }) => (
+      <p className="mb-3 text-xs text-fg-muted">シナリオの衛星 {satellites.length.toLocaleString()} 機 ・ 地上局 {groundStations.length} 局</p>
+      {analysisGroups.map(({ title, tools }) => (
         <PanelSection key={title} title={title}>
           {tools.map(tool => {
             const Icon = icons[tool.name];
@@ -241,12 +232,6 @@ export default function AnalysisTab({
           })}
         </PanelSection>
       ))}
-      {!groups.length && (
-        <div className="py-6 text-center text-sm text-fg-muted" role="status">
-          該当する解析はありません
-          <button type="button" data-slot="button" className="mx-auto mt-3 block text-brand-text" onClick={() => setQuery("")}>すべて表示</button>
-        </div>
-      )}
       <Dialog open={analysisOpen} onOpenChange={(next) => { if (!next) handleAnalysisClose(); }}>
         <DialogContent className="analysis-modal gap-0" showCloseButton={false} aria-describedby={undefined}
           onOpenAutoFocus={(e) => { e.preventDefault(); titleRef.current?.focus(); }}

@@ -32,8 +32,7 @@ import { mergeImportedIntoScenarioText } from "../../lib/scenarioImport";
 import { validateSatellites, validateGroundStations } from "../../utils/validators";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./tabs";
 import { Button } from "./button";
-import { Menu, Moon, Sun, X } from "lucide-react";
-import { useUiTheme } from "../../lib/uiTheme";
+import { Menu, X } from "lucide-react";
 import { useSheetDrag } from "./useSheetDrag";
 import type { DisplayOptions, ViewSettings } from "../../lib/viewState";
 import type { SatelliteFovCriteria } from "../../lib/visibility";
@@ -181,7 +180,6 @@ export default function SatelliteEditor({
   const [importSource, setImportSource] = useState<ImportSource>("celestrak");
   // 通信タブ note: satellites using a shell / satellite attitude of their own.
   const attitudeOverrideCount = useMemo(() => countAttitudeOverrides(satellites), [satellites]);
-  const [uiTheme, setUiTheme] = useUiTheme();
   const catalogCount = catalogLayers.reduce((sum, l) => sum + l.catalog.count, 0);
   const remoteAppliedRef = useRef(false);
   const remoteStartTimeRef = useRef<string | null>(null);
@@ -528,23 +526,13 @@ export default function SatelliteEditor({
         </div>
         <div className="side-panel-header" {...sheet.handleProps}>
           <div className="min-w-0 flex-1">
-            <TabsList aria-label="メニュー" className="grid w-full grid-cols-[1.4fr_1fr_1fr_1fr] h-10">
+            <TabsList aria-label="メニュー" className="grid w-full grid-cols-4 h-10">
               <TabsTrigger value="editor" className="min-w-0 px-0 text-[13px] data-[state=active]:text-brand-text">シナリオ</TabsTrigger>
               <TabsTrigger value="isl" className="min-w-0 px-0 text-[13px] data-[state=active]:text-brand-text">通信</TabsTrigger>
               <TabsTrigger value="analysis" className="min-w-0 px-0 text-[13px] data-[state=active]:text-brand-text">解析</TabsTrigger>
               <TabsTrigger value="option" className="min-w-0 px-0 text-[13px] data-[state=active]:text-brand-text">表示</TabsTrigger>
             </TabsList>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-9 shrink-0"
-            onClick={() => setUiTheme(uiTheme === "dark" ? "light" : "dark")}
-            aria-label={uiTheme === "dark" ? "ライトテーマに切り替え" : "ダークテーマに切り替え"}
-            title={uiTheme === "dark" ? "ライトテーマに切り替え" : "ダークテーマに切り替え"}
-          >
-            {uiTheme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </Button>
           <Button
             variant="ghost"
             size="icon"
