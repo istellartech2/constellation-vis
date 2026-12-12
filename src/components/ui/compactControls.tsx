@@ -270,7 +270,7 @@ export function ColorRow({
         className="option-color-input"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        title={`${label}の色`}
+        title={label.endsWith("色") ? label : `${label}の色`}
       />
     </label>
   );
@@ -294,7 +294,7 @@ export function ColorChip({
         className="option-color-input"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        title={`${label}の色`}
+        title={label.endsWith("色") ? label : `${label}の色`}
       />
     </label>
   );

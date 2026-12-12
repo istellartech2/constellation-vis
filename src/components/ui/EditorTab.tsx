@@ -215,8 +215,8 @@ export default function EditorTab({
           badge={<EditBadge count={gsCount} unit="局" />}
         />
         <Button
-          variant="ghost"
-          className="h-9 w-full gap-1.5 text-xs text-fg-muted"
+          variant="outline"
+          className="h-11 w-full gap-2 text-[13px]"
           onClick={onImportClick}
           title="CelesTrak・ITU申請・TLE/OMMファイル・合成カタログ"
         >

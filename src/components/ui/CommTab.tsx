@@ -93,7 +93,7 @@ export default function CommTab({
   const [editing, setEditing] = useState(false);
   return (
     <div>
-      <PanelSection title="コーンで表示" icon={<ScanEye />}>
+      <PanelSection title="可視範囲と視野を3D表示" icon={<ScanEye />}>
         <CheckRow
           id="gs-cones"
           checked={display.showGroundStationCones}
@@ -106,7 +106,7 @@ export default function CommTab({
           onChange={(v) => onDisplayChange({ showSatelliteFovCones: v })}
           label="衛星センサの視野"
         />
-        <CollapsibleSubsection title="コーンの色・長さ">
+        <CollapsibleSubsection title="円錐の色・長さ">
           <div className="space-y-3">
             <ColorRow
               label="地上局から見える範囲の色"
@@ -114,13 +114,13 @@ export default function CommTab({
               onChange={(c) => onDisplayChange({ groundConeColor: c })}
             />
             <FieldSlider
-              label="地上局のコーンの長さ"
+              label="地上局の円錐の長さ"
               value={display.groundConeDistanceKm}
               min={100}
               max={20000}
               step={50}
               format={(v) => `${Math.round(v).toLocaleString()} km`}
-              help="3D に描くコーンの長さです(見た目のみ)。開き角は各地上局の最低仰角です。"
+              help="3D に描く円錐の長さです(見た目のみ)。開き角は各地上局の最低仰角です。"
               onChange={(v) => onDisplayChange({ groundConeDistanceKm: v })}
             />
             <ColorRow
@@ -129,10 +129,10 @@ export default function CommTab({
               onChange={(c) => onDisplayChange({ fovConeColor: c })}
             />
             <p className="text-[11px] text-fg-subtle">
-              コーンの最小の高さ {fovConeMinHeight.toFixed(2)}R<sub>⊕</sub>（約{" "}
+              円錐の最小の高さ {fovConeMinHeight.toFixed(2)}R<sub>⊕</sub>（約{" "}
               {Math.round(fovConeMinHeight * EARTH_RADIUS_EQUATOR_KM).toLocaleString()} km）
             </p>
-            <p className="text-[11px] text-fg-subtle">センサが地球を向いていない衛星のコーンは灰色で薄く表示します。</p>
+            <p className="text-[11px] text-fg-subtle">センサが地球を向いていない衛星の円錐は灰色で薄く表示します。</p>
           </div>
         </CollapsibleSubsection>
       </PanelSection>
@@ -177,12 +177,12 @@ export default function CommTab({
 
             <FieldGroup title="3D 表示">
               <ColorRow
-                label="見える衛星の色"
+                label="見えている衛星の色"
                 value={display.satelliteVisibleColor}
                 onChange={(c) => onDisplayChange({ satelliteVisibleColor: c })}
               />
               <ColorRow
-                label="見えない衛星の色"
+                label="見えてない衛星の色"
                 value={display.satelliteHiddenColor}
                 onChange={(c) => onDisplayChange({ satelliteHiddenColor: c })}
               />
