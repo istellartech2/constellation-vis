@@ -235,9 +235,9 @@ export default function LinkBudgetAnalysis({ satText, constText, gsText, startTi
       const maxEl = result.samples.reduce((m, x) => (Number.isFinite(x.elevationDeg) ? Math.max(m, x.elevationDeg) : m), -90);
       return <Verdict tone="ng" label="可視パスがありません" detail={`期間中の最大仰角 ${formatNumber(maxEl, 1)}° が最低仰角 ${result.maskDeg}° に届きません。`} />;
     }
-    if (s.worstMarginDb !== null && s.worstMarginDb >= req) return <Verdict tone="ok" label="全パスの全区間で回線成立" detail={`最悪マージン ${formatNumber(s.worstMarginDb, 1)} dB ≥ ${req} dB`} />;
-    if (s.closedTimeS > 0) return <Verdict tone="warn" label="仰角の低い区間で回線不成立" detail={`可視時間の ${formatNumber((100 * s.closedTimeS) / s.contactTimeS, 0)} % で成立。レートを下げるか利得・電力を上げてください。`} />;
-    return <Verdict tone="ng" label="回線が成立しません" detail={`最良マージン ${formatNumber(s.bestMarginDb ?? Number.NaN, 1)} dB < ${req} dB`} />;
+    if (s.worstMarginDb !== null && s.worstMarginDb >= req) return <Verdict tone="ok" label="設定条件では全可視区間で回線成立の見込み" detail={`最悪マージン ${formatNumber(s.worstMarginDb, 1)} dB ≥ ${req} dB`} />;
+    if (s.closedTimeS > 0) return <Verdict tone="warn" label="一部の可視区間でマージンが不足する見込み" detail={`可視時間の ${formatNumber((100 * s.closedTimeS) / s.contactTimeS, 0)} % で成立。レートを下げるか利得・電力を上げてください。`} />;
+    return <Verdict tone="ng" label="設定条件では回線不成立の見込み" detail={`最良マージン ${formatNumber(s.bestMarginDb ?? Number.NaN, 1)} dB < ${req} dB`} />;
   }, [result]);
 
   const dateTag = startTime.toISOString().slice(0, 10);
@@ -266,6 +266,9 @@ export default function LinkBudgetAnalysis({ satText, constText, gsText, startTi
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      <p className="shrink-0 px-3 pb-2 text-xs leading-relaxed text-fg-muted">
+        衛星1機と地上局1局の通信時間とデータ量を概算します。アンテナ利得は一定とし、衛星の姿勢や他の電波との干渉は考慮しません。
+      </p>
       <div className="analysis-toolbar">
         <label className="analysis-input-label">
           衛星:

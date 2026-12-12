@@ -4,7 +4,7 @@ export const analysisGroups = [
   { title: "通信・カバー範囲", tools: [
     { name: "地上局アクセス設計", question: "いつ、何分間、衛星が見える？" },
     { name: "全球アクセス設計", question: "緯度によって見える時間はどう変わる？" },
-    { name: "RF回線設計", question: "どれだけのデータを送れる？" },
+    { name: "RF回線設計", question: "衛星1機と地上局1局の通信時間とデータ量の目安は？" },
     { name: "ISL経路タイムライン解析", question: "衛星間リンクの遅延や経路はどう変わる？" },
   ] },
   { title: "軌道・電力・接近", tools: [
@@ -20,6 +20,10 @@ export const analysisGroups = [
 
 type Tool = typeof analysisGroups[number]["tools"][number];
 export type AnalysisType = Tool["name"] | "";
+
+export function analysisTitle(type: AnalysisType) {
+  return type === "RF回線設計" ? "RF回線設計（簡易解析）" : type;
+}
 
 /** Standalone calculators and previously saved comparison cases need no live scenario. */
 export function missingInput(type: AnalysisType, satellites: number, stations: number,

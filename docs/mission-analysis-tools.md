@@ -7,7 +7,7 @@
 | ツール | 解析タブの場所 | 実装 | テスト |
 | --- | --- | --- | --- |
 | 軌道計算機 | 軌道・電力 › 軌道計算機 | `src/lib/orbitalCalculator/core.ts`、`registry.ts`、`src/components/analysis/OrbitalCalculator.tsx` | `tests/orbitalCalculator.test.ts` |
-| RF 回線設計 | 通信・アクセス › RF回線設計 | `src/lib/linkBudget.ts`、`src/components/analysis/LinkBudgetAnalysis.tsx` | `tests/linkBudget.test.ts` |
+| RF 回線設計 | 通信・カバー範囲 › RF回線設計（簡易解析） | `src/lib/linkBudget.ts`、`src/components/analysis/LinkBudgetAnalysis.tsx` | `tests/linkBudget.test.ts` |
 | 近接接近評価 | 軌道・電力 › 近接接近評価 | `src/lib/conjunction.ts`、`src/components/analysis/ConjunctionAnalysis.tsx` | `tests/conjunction.test.ts` |
 | OEL 出力との照合（3 ツール共通） | — | `tests/generate_oel_reference_data.py`、`tests/oel_reference_data.json` | `tests/oelReference.test.ts` |
 

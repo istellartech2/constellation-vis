@@ -8,7 +8,7 @@ import SolarImpactAnalysis from "../analysis/SolarImpactAnalysis";
 import IslRoutingAnalysis from "../analysis/IslRoutingAnalysis";
 import PanelSection from "./PanelSection";
 import EntryButton from "./EntryButton";
-import { analysisGroups, missingInput, type AnalysisType } from "./analysisMenu";
+import { analysisGroups, analysisTitle, missingInput, type AnalysisType } from "./analysisMenu";
 export type { AnalysisType } from "./analysisMenu";
 import type { SatelliteFovCriteria } from "../../lib/visibility";
 import type { SatelliteSpec } from "../../lib/satellites";
@@ -225,7 +225,7 @@ export default function AnalysisTab({
             const Icon = icons[tool.name];
             const hint = missingInput(tool.name, satellites.length, groundStations.length, islSettings);
             return (
-              <EntryButton key={tool.name} icon={<Icon className="size-4" />} title={tool.name}
+              <EntryButton key={tool.name} icon={<Icon className="size-4" />} title={analysisTitle(tool.name)}
                 subtitle={tool.question} hint={hint} badge={<ChevronRight className="size-4 text-fg-muted" />}
                 onClick={() => handleAnalysisClick(tool.name)} />
             );
@@ -240,7 +240,7 @@ export default function AnalysisTab({
           <div className="analysis-modal-header shrink-0">
             <DialogTitle ref={titleRef} tabIndex={-1} className="flex min-w-0 items-center gap-2 text-base outline-none">
               {analysisType && <ToolIcon type={analysisType} />}
-              {analysisType}
+              {analysisTitle(analysisType)}
             </DialogTitle>
             <button type="button" onClick={handleAnalysisClose} aria-label="解析を閉じる" className="analysis-close-button"><X className="size-5" /></button>
           </div>
