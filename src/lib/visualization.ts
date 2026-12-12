@@ -1,3 +1,4 @@
+import { CloseUpOrbit } from "./closeUpOrbit";
 import { CameraViewport, DEFAULT_CAMERA_DISTANCE } from "./cameraViewport";
 import { SatelliteFollowCamera } from "./satelliteFollowCamera";
 import { propagateAtJulianDate } from "./propagation";
@@ -105,10 +106,6 @@ const SATELLITE_FOLLOW_START_AZIMUTH = THREE.MathUtils.degToRad(35);
 const CLOSE_UP_DOT_GRACE_FRAMES = 30;
 /** Default model drawn for editor satellites in the 近接 camera (標準バス). */
 const DEFAULT_SATELLITE_MODEL = "satellite-bus";
-/** 近接: half-width of the dense orbit segment around the ridden satellite. */
-const CLOSE_UP_ORBIT_WINDOW_MS = 15 * 60_000;
-/** Vertex capacity of the dense segment (~90 are used). */
-const CLOSE_UP_ORBIT_MAX_POINTS = 256;
 /** Below ~5 m/s of horizontal speed the flight direction is taken from the track ahead. */
 const TRAJECTORY_FOLLOW_MIN_HORIZONTAL_SPEED_SQ = (5 * SCENE_UNITS_PER_M) ** 2;
 const TRAJECTORY_FOLLOW_ZOOM_SPEED = 3;
@@ -370,15 +367,8 @@ export default class SatelliteScene {
 
   private selectedIndex: number | null = null;
   private selectedStationIndex: number | null = null;
-  private orbitLine: THREE.Line | null = null;
-  /** Sim time (ms) of each vertex of the global orbit line (one minute apart). */
-  private orbitLineTimes: number[] = [];
-  /**
-   * 近接: dense orbit segment around the ridden satellite (see
-   * updateCloseUpOrbit), re-based at {@link renderOrigin}; it replaces the
-   * global line's chords within ±CLOSE_UP_ORBIT_WINDOW_MS.
-   */
-  private closeUpOrbit: THREE.Line | null = null;
+  private orbitLine: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial> | null = null;
+  private closeUpOrbit: CloseUpOrbit | null = null;
   /**
    * World origin of the overlays that are drawn around the ridden satellite
    * in 近接 (FOV cones, station links, ISL path, close-up orbit): the
@@ -1444,12 +1434,19 @@ export default class SatelliteScene {
     this.selectStation(null);
   }
 
-  private updateTrack() {
+  private disposeOrbits() {
+    this.closeUpOrbit?.dispose();
+    this.closeUpOrbit = null;
     if (this.orbitLine) {
       this.orbitLine.geometry.dispose();
-      this.scene.remove(this.orbitLine);
+      this.orbitLine.material.dispose();
+      this.orbitLine.removeFromParent();
       this.orbitLine = null;
     }
+  }
+
+  private updateTrack() {
+    this.disposeOrbits();
     if (this.selectedIndex === null) return;
     const satIndex = this.selectedIndex;
     const points: THREE.Vector3[] = [];
@@ -1457,12 +1454,10 @@ export default class SatelliteScene {
     // Cap at ~2 days so a GEO/HEO pick never builds a huge line.
     const trackMinutes = Math.min(Math.round(periodMinutes * 2), 2880);
     const startMs = this.currentSimDate.getTime();
-    this.orbitLineTimes = [];
     for (let m = 0; m <= trackMinutes; m += 1) {
       const d = new Date(startMs + m * 60000);
       const pv = this.propagateIndex(satIndex, d);
       if (pv) {
-        this.orbitLineTimes.push(d.getTime());
         const { x, y, z } = pv.position;
         points.push(toScene(x, y, z, new THREE.Vector3()));
       }
@@ -1498,115 +1493,23 @@ export default class SatelliteScene {
     this.isl.lines.position.copy(this.renderOrigin);
   }
 
-  /**
-   * 近接: the global orbit line is 1-minute chords (~460 km in LEO, sagging
-   * up to ~4 km inside the orbit) in absolute float32, which looks angular
-   * and misses the model at close range. While riding, its vertices within
-   * ±CLOSE_UP_ORBIT_WINDOW_MS of now are hidden (geometry groups) and this
-   * dense segment — propagated every frame with the model's propagator, a
-   * vertex exactly at now, steps growing from 1 s to 60 s outward — is drawn
-   * instead, re-based at {@link renderOrigin}. Its ends are the global line's
-   * own vertices, so the two join seamlessly. Outside 近接 nothing changes.
-   */
+  /** Replace the two coarse forward revolutions only while riding the satellite. */
   private updateCloseUpOrbit(simDate: Date, riding: boolean) {
     const line = this.orbitLine;
     const sel = this.selectedIndex;
-    const active =
-      riding && this.ride?.kind === "satellite" && this.rideSatValid && line !== null && sel !== null && this.renderOrigin.lengthSq() > 0;
-    if (!active) {
-      if (line && Array.isArray(line.material)) {
-        line.material = line.material[0];
-        line.geometry.clearGroups();
-      }
-      if (this.closeUpOrbit) this.closeUpOrbit.visible = false;
-      return;
-    }
-    const material = (Array.isArray(line.material) ? line.material[0] : line.material) as THREE.LineBasicMaterial;
-    const nowMs = simDate.getTime();
-    const times = this.orbitLineTimes;
-    const lo = nowMs - CLOSE_UP_ORBIT_WINDOW_MS;
-    const hi = nowMs + CLOSE_UP_ORBIT_WINDOW_MS;
-    let a = -1;
-    let b = times.length;
-    for (let k = 0; k < times.length; k++) {
-      if (times[k] <= lo) a = k;
-      if (times[k] >= hi) {
-        b = k;
-        break;
-      }
-    }
-    const startMs = a >= 0 ? times[a] : lo;
-    const endMs = b < times.length ? times[b] : hi;
+    if (!line || sel === null) return;
+    const active = riding && this.ride?.kind === "satellite" && this.rideSatValid && this.renderOrigin.lengthSq() > 0;
+    line.visible = !active;
+    if (this.closeUpOrbit) this.closeUpOrbit.line.visible = active;
+    if (!active) return;
 
-    // Sample times: now, then outward with steps growing ×1.15 from 1 s to 60 s.
-    const sampleTimes = this.closeUpOrbitTimes;
-    sampleTimes.length = 0;
-    const back: number[] = [];
-    for (let t = nowMs, step = 1000; t > startMs; step = Math.min(step * 1.15, 60_000)) {
-      t = Math.max(t - step, startMs);
-      back.push(t);
+    if (!this.closeUpOrbit) {
+      this.closeUpOrbit = new CloseUpOrbit(this.orbitPeriodMinutes(sel), line.material.color,
+        date => this.propagateIndex(sel, date)?.position);
+      this.scene.add(this.closeUpOrbit.line);
     }
-    for (let k = back.length - 1; k >= 0; k--) sampleTimes.push(back[k]);
-    sampleTimes.push(nowMs);
-    for (let t = nowMs, step = 1000; t < endMs; step = Math.min(step * 1.15, 60_000)) {
-      t = Math.min(t + step, endMs);
-      sampleTimes.push(t);
-    }
-
-    let orbit = this.closeUpOrbit;
-    if (!orbit) {
-      const geometry = new THREE.BufferGeometry();
-      const attr = new THREE.BufferAttribute(new Float32Array(CLOSE_UP_ORBIT_MAX_POINTS * 3), 3);
-      attr.setUsage(THREE.DynamicDrawUsage);
-      geometry.setAttribute("position", attr);
-      orbit = new THREE.Line(geometry, material);
-      orbit.name = "CloseUpOrbit";
-      orbit.frustumCulled = false;
-      this.scene.add(orbit);
-      this.closeUpOrbit = orbit;
-    }
-    orbit.material = material;
-    orbit.position.copy(this.renderOrigin);
-    const attr = orbit.geometry.getAttribute("position") as THREE.BufferAttribute;
-    const arr = attr.array as Float32Array;
-    const c = this.renderOrigin;
-    let n = 0;
-    for (const t of sampleTimes) {
-      if (n >= CLOSE_UP_ORBIT_MAX_POINTS) break;
-      let x: number;
-      let y: number;
-      let z: number;
-      if (t === nowMs) {
-        x = c.x;
-        y = c.y;
-        z = c.z;
-      } else {
-        const st = this.propagateIndex(sel, new Date(t));
-        const p = st?.position;
-        if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) continue;
-        x = p.x / EARTH_RADIUS_EQUATOR_KM;
-        y = p.z / EARTH_RADIUS_POLAR_KM;
-        z = -p.y / EARTH_RADIUS_EQUATOR_KM;
-      }
-      arr[n * 3] = x - c.x;
-      arr[n * 3 + 1] = y - c.y;
-      arr[n * 3 + 2] = z - c.z;
-      n++;
-    }
-    attr.needsUpdate = true;
-    orbit.geometry.setDrawRange(0, n);
-    orbit.visible = line.visible;
-
-    // Global line: everything but the replaced window (vertices a..b are covered).
-    const geometry = line.geometry;
-    const total = times.length;
-    geometry.clearGroups();
-    if (a >= 1) geometry.addGroup(0, a + 1, 0);
-    if (b <= total - 2) geometry.addGroup(b, total - b, 0);
-    if (!Array.isArray(line.material)) line.material = [material];
+    this.closeUpOrbit.update(simDate.getTime(), this.renderOrigin);
   }
-
-  private readonly closeUpOrbitTimes: number[] = [];
 
   private animate = () => {
     this.animationFrameId = requestAnimationFrame(this.animate);
@@ -2492,14 +2395,7 @@ export default class SatelliteScene {
       this.sunDot.material.dispose();
     }
     
-    if (this.orbitLine) {
-      this.orbitLine.geometry.dispose();
-    }
-    if (this.closeUpOrbit) {
-      this.closeUpOrbit.geometry.dispose();
-      this.scene.remove(this.closeUpOrbit);
-      this.closeUpOrbit = null;
-    }
+    this.disposeOrbits();
     this.groundTrack?.dispose();
     
     // Dispose KML renderer
