@@ -1,3 +1,5 @@
+import type { AccessGrid } from "../../../lib/accessGrid";
+import { heatRenderer } from "./accessHeatmap";
 import type { ComparisonTimeline } from "../../../lib/comparison/timeline";
 // Chart option builders for the station-access and global-access screens.
 // Builders are pure: they take the chart theme as an argument (so charts
@@ -219,29 +221,11 @@ export interface LatitudeAvailabilityRow {
 }
 
 export interface GlobalAccessInput {
-  /** Time-bucketed (averaged) samples; one station per latitude. */
-  samples: StationVisibilitySample[];
+  grid: AccessGrid;
   /** Latitudes in station order (south → north). */
   latitudes: number[];
   /** Availability per latitude, same order as `latitudes`. */
   rows: LatitudeAvailabilityRow[];
-}
-
-/** Category indices that start a new labelled hour (every `everyHours` h). */
-function hourLabelIndices(timestamps: number[], everyHours: number): Map<number, string> {
-  const labels = new Map<number, string>();
-  // The first bucket only counts when it sits exactly on the hour; otherwise
-  // it would be labelled with an hour it does not start.
-  let prevHour = timestamps.length > 0 && timestamps[0] % 3_600_000 !== 0 ? Math.floor(timestamps[0] / 3_600_000) : Number.NaN;
-  timestamps.forEach((ms, index) => {
-    const hour = Math.floor(ms / 3_600_000);
-    if (hour !== prevHour) {
-      const utcHour = new Date(hour * 3_600_000).getUTCHours();
-      if (utcHour % everyHours === 0) labels.set(index, `${String(utcHour).padStart(2, "0")}:00`);
-      prevHour = hour;
-    }
-  });
-  return labels;
 }
 
 /** Marginal tooltip body for one latitude row. */
@@ -256,70 +240,14 @@ function latitudeRowTooltip(row: LatitudeAvailabilityRow): string {
   ].join("<br/>");
 }
 
-/** "#rrggbb" → [r, g, b]. */
-function hexToRgb(hex: string): [number, number, number] {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-/**
- * Paints the latitude × time grid into a bitmap, one pixel per cell (north at
- * the top), coloured along the theme's sequential ramp; zero stays transparent.
- * Drawing ~130k heatmap rectangles took seconds per render (and again on every
- * zoom); a single image draws instantly.
- */
-function paintHeatImage(samples: StationVisibilitySample[], ramp: readonly string[], max: number): HTMLCanvasElement | null {
-  if (typeof document === "undefined" || samples.length === 0) return null;
-  const width = samples.length;
-  const height = samples[0].stations.length;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-  const image = ctx.createImageData(width, height);
-  const stops = ramp.map(hexToRgb);
-  const segments = stops.length - 1;
-  for (let ti = 0; ti < width; ti++) {
-    const stations = samples[ti].stations;
-    for (let li = 0; li < height; li++) {
-      const v = stations[li].visibleCount;
-      if (v <= 0) continue;
-      const x = Math.min(1, v / max) * segments;
-      const k = Math.min(segments - 1, Math.floor(x));
-      const f = x - k;
-      const a = stops[k];
-      const b = stops[k + 1];
-      const o = ((height - 1 - li) * width + ti) * 4;
-      image.data[o] = a[0] + (b[0] - a[0]) * f;
-      image.data[o + 1] = a[1] + (b[1] - a[1]) * f;
-      image.data[o + 2] = a[2] + (b[2] - a[2]) * f;
-      image.data[o + 3] = 255;
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  return canvas;
-}
-
 export function createGlobalAccessChartOption(
-  { samples, latitudes, rows }: GlobalAccessInput,
+  { grid, latitudes, rows }: GlobalAccessInput,
   t: ChartTheme,
   compact = false,
 ): ECBasicOption {
-  const timestamps = samples.map((s) => s.timestamp);
-  const timeCategories = timestamps.map((ms) => formatUtcHHMM(ms));
-  const latCategories = latitudes.map((lat) => String(lat));
-  // Hourly candidates; hideOverlap thins them at full range, zooming reveals them.
-  const hourLabels = hourLabelIndices(timestamps, compact ? 3 : 1);
-
-  let maxValue = 0;
-  for (const sample of samples) {
-    for (const station of sample.stations) if (station.visibleCount > maxValue) maxValue = station.visibleCount;
-  }
-  const vmMax = Math.max(1, Math.ceil(maxValue * 10) / 10);
-  const heatImage = paintHeatImage(samples, t.seq, vmMax);
-  const timeCount = samples.length;
-  const latCount = latitudes.length;
+  const latCategories = latitudes.map(String);
+  let vmMax = 1;
+  for (const count of grid.counts) if (count > vmMax) vmMax = count;
 
   const top = 30;
   // Compact: the marginal is narrow, so its legend stacks vertically below it.
@@ -367,22 +295,24 @@ export function createGlobalAccessChartOption(
       left: heatGrid.left,
       itemWidth: 10,
       itemHeight: compact ? 90 : 140,
-      text: [`${formatNumber(vmMax, 1)} 機`, "平均可視数 0"],
+      text: [`${formatNumber(vmMax, 0)} 機`, "可視衛星数 0"],
       textGap: 6,
       textStyle: { color: t.fgMuted, fontSize: AXIS_FONT_SIZE },
       inRange: { color: [...t.seq] },
     },
     xAxis: [
-      categoryAxis(t, timeCategories, {
+      timeAxis(t, {
         gridIndex: 0,
+        min: grid.startMs,
+        max: grid.endMs,
+        minInterval: grid.stepMs,
+        splitNumber: compact ? 3 : 7,
         axisLabel: {
           color: t.fgMuted,
           fontSize: AXIS_FONT_SIZE,
           hideOverlap: true,
-          interval: (index: number) => hourLabels.has(index),
-          formatter: (_value: string, index: number) => hourLabels.get(index) ?? "",
+          formatter: (ms: number) => new Date(ms).toISOString().slice(11, ms % 60_000 ? 19 : 16),
         },
-        axisTick: { show: false },
       }),
       valueXAxis(t, {
         gridIndex: 1,
@@ -421,38 +351,19 @@ export function createGlobalAccessChartOption(
       }),
     ],
     dataZoom: [
-      { type: "inside", xAxisIndex: 0, filterMode: "none" },
-      sliderZoom(t, { filterMode: "none", left: heatGrid.left, right: heatGrid.right }),
+      { type: "inside", xAxisIndex: 0, minValueSpan: 6 * grid.stepMs, filterMode: "none" },
+      sliderZoom(t, { minValueSpan: 6 * grid.stepMs, filterMode: "none", left: heatGrid.left, right: heatGrid.right }),
     ],
     series: [
       {
         type: "custom",
-        name: "平均可視数",
+        name: "可視衛星数",
         xAxisIndex: 0,
         yAxisIndex: 0,
         silent: true,
         tooltip: { show: false },
-        // One datum; the whole grid is a single image scaled to the axes.
-        data: [[0, 0]],
-        renderItem: (params: CustomSeriesRenderItemParams, api: CustomSeriesRenderItemAPI): CustomSeriesRenderItemReturn => {
-          if (!heatImage) return null;
-          const [x0, ySouth] = api.coord([0, 0]);
-          const [x1, yNorth] = api.coord([timeCount - 1, latCount - 1]);
-          const [bandW, bandH] = api.size!([1, 1]) as number[];
-          const cs = params.coordSys as unknown as { x: number; y: number; width: number; height: number };
-          return {
-            type: "image",
-            silent: true,
-            style: {
-              image: heatImage,
-              x: x0 - bandW / 2,
-              y: yNorth - bandH / 2,
-              width: x1 - x0 + bandW,
-              height: ySouth - yNorth + bandH,
-            },
-            clipPath: { type: "rect", shape: { x: cs.x, y: cs.y, width: cs.width, height: cs.height } },
-          };
-        },
+        data: [[grid.startMs, 0]],
+        renderItem: heatRenderer(grid, t.seq, vmMax),
       },
       {
         type: "bar",

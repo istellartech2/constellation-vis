@@ -1,14 +1,14 @@
 import { useMemo, useRef, useState } from "react";
 import ReactECharts from "echarts-for-react";
 import type { ECharts } from "echarts";
-import { gridStationCounts, gridToSamples } from "../../lib/accessGrid";
+import { gridStationCounts, type AccessGrid } from "../../lib/accessGrid";
 import type { GroundStation } from "../../lib/groundStations";
-import type { StationVisibilitySample } from "../../lib/visibility";
+import { heatZoomRange } from "./utils/accessHeatmap";
 import { downloadPNG, downloadHTML, downloadCSV } from "./utils/downloadUtils";
 import { createGlobalAccessChartOption, type LatitudeAvailabilityRow } from "./utils/chartOptions";
 import { useCompactChart } from "./utils/useCompactChart";
 import { useChartTheme } from "./utils/chartTheme";
-import { formatNumber, formatUtcHHMM } from "./utils/chartBase";
+import { formatNumber } from "./utils/chartBase";
 import {
   areaWeightedMean,
   formatLatitude,
@@ -20,9 +20,6 @@ import { AnalysisCancelledError, useAccessGridJob } from "./utils/useAccessGridJ
 
 const DURATION_HOURS = 24;
 const STEP_SECONDS = 10;
-/** Heatmap bucket: 12 × 10 s = 2 min → 721 columns × 181 latitudes. */
-const AVERAGE_POINTS = 12;
-const BUCKET_MINUTES = (STEP_SECONDS * AVERAGE_POINTS) / 60;
 /** Latitude band threshold quoted in the KPI strip. */
 const GOOD_AVAILABILITY_PCT = 90;
 
@@ -33,7 +30,7 @@ interface Props {
 }
 
 interface GlobalResult {
-  samples: StationVisibilitySample[];
+  grid: AccessGrid;
   latitudes: number[];
   rows: LatitudeAvailabilityRow[];
   minElevationDeg: number;
@@ -56,8 +53,20 @@ export default function GlobalAccessAnalysis({ satText, constText, startTime }: 
   resultRef.current = result;
 
   // The heat layer is one bitmap, so per-cell hover is resolved from the pointer.
-  const attachHeatHover = (chart: ECharts) => {
+  const attachHeatInteractions = (chart: ECharts) => {
     const zr = chart.getZr();
+    chart.on("datazoom", () => setHover(null));
+    zr.on("click", (event) => {
+      const grid = resultRef.current?.grid;
+      const point = [event.offsetX, event.offsetY];
+      if (!grid || !chart.containPixel({ gridIndex: 0 }, point)) return;
+      const [time] = chart.convertFromPixel({ gridIndex: 0 }, point) as number[];
+      const zoom = chart.getOption().dataZoom as { start: number; end: number }[];
+      const visibleMs = (zoom[0].end - zoom[0].start) * (grid.endMs - grid.startMs) / 100;
+      const range = heatZoomRange(grid, time, visibleMs);
+      if (!range) return;
+      chart.dispatchAction({ type: "dataZoom", dataZoomIndex: 0, ...range });
+    });
     zr.on("mousemove", (event) => {
       const current = resultRef.current;
       const point = [event.offsetX, event.offsetY];
@@ -66,9 +75,9 @@ export default function GlobalAccessAnalysis({ satText, constText, startTime }: 
         return;
       }
       const [ti, li] = chart.convertFromPixel({ xAxisIndex: 0, yAxisIndex: 0 }, point) as number[];
-      const timeIndex = Math.round(ti);
+      const timeIndex = Math.round((ti - current.grid.startMs) / current.grid.stepMs);
       const latIndex = Math.round(li);
-      if (!current.samples[timeIndex]?.stations[latIndex]) {
+      if (!(timeIndex >= 0 && timeIndex < current.grid.stepCount && latIndex >= 0 && latIndex < current.grid.stationCount)) {
         setHover(null);
         return;
       }
@@ -115,8 +124,9 @@ export default function GlobalAccessAnalysis({ satText, constText, startTime }: 
         };
       });
 
+      setHover(null);
       setResult({
-        samples: gridToSamples(grid, generatedStations.map((s) => s.name), AVERAGE_POINTS),
+        grid,
         latitudes: generatedStations.map((s) => s.latitudeDeg),
         rows,
         minElevationDeg: minElevationAngle,
@@ -132,14 +142,7 @@ export default function GlobalAccessAnalysis({ satText, constText, startTime }: 
   };
 
   const option = useMemo(
-    () =>
-      result
-        ? createGlobalAccessChartOption(
-            { samples: result.samples, latitudes: result.latitudes, rows: result.rows },
-            theme,
-            compactChart,
-          )
-        : null,
+    () => result ? createGlobalAccessChartOption(result, theme, compactChart) : null,
     [result, theme, compactChart],
   );
 
@@ -163,11 +166,16 @@ export default function GlobalAccessAnalysis({ satText, constText, startTime }: 
   const downloadRawData = () => {
     if (!result) return;
     const headers = ["Time", "Timestamp", ...result.latitudes.map((lat) => formatLatitude(lat))];
-    const rows = result.samples.map((timeData) => [
-      timeData.time,
-      timeData.timestamp,
-      ...timeData.stations.map((station) => station.visibleCount),
-    ]);
+    const { grid } = result;
+    const rows = Array.from({ length: grid.stepCount }, (_, index) => {
+      const timestamp = grid.startMs + index * grid.stepMs;
+      const offset = index * grid.stationCount;
+      return [
+        new Date(timestamp).toISOString().slice(11, 19),
+        timestamp,
+        ...grid.counts.subarray(offset, offset + grid.stationCount),
+      ];
+    });
     downloadCSV(headers, rows, `global-coverage-data-${dateTag}.csv`);
   };
 
@@ -243,11 +251,20 @@ export default function GlobalAccessAnalysis({ satText, constText, startTime }: 
 
               <ChartCard
                 title="緯度 × 時刻の可視衛星数"
-                caption={`経度 ${formatNumber(result.longitudeDeg, 0)}°・最低仰角 ${formatNumber(result.minElevationDeg, 0)}°・UTC 24 時間（${BUCKET_MINUTES} 分平均）。右は緯度ごとの時間可用率と冗長率（行にカーソルで中断の詳細）。`}
+                caption={`経度 ${formatNumber(result.longitudeDeg, 0)}°・最低仰角 ${formatNumber(result.minElevationDeg, 0)}°・UTC 24 時間。左のグラフをタップして拡大（${STEP_SECONDS}秒刻み）。右は緯度別の可用率と冗長率。`}
                 actions={
-                  <button onClick={downloadAvailabilityCSV} className="analysis-secondary-button">
-                    可用率CSV
-                  </button>
+                  <div className="flex flex-col gap-1 sm:flex-row">
+                    <button className="analysis-secondary-button" onClick={() => {
+                      chartRef.current?.getEchartsInstance().dispatchAction({
+                        type: "dataZoom", dataZoomIndex: 0, start: 0, end: 100,
+                      });
+                    }}>
+                      24時間に戻す
+                    </button>
+                    <button onClick={downloadAvailabilityCSV} className="analysis-secondary-button">
+                      可用率CSV
+                    </button>
+                  </div>
                 }
               >
                 <div className="relative">
@@ -255,7 +272,7 @@ export default function GlobalAccessAnalysis({ satText, constText, startTime }: 
                     ref={chartRef}
                     option={option}
                     notMerge
-                    onChartReady={attachHeatHover}
+                    onChartReady={attachHeatInteractions}
                     style={{ height: compactChart ? 440 : 520, width: "100%" }}
                   />
                   {hover && <HeatTooltip hover={hover} result={result} />}
@@ -281,8 +298,9 @@ interface HeatHover {
 }
 
 function HeatTooltip({ hover, result }: { hover: HeatHover; result: GlobalResult }) {
-  const sample = result.samples[hover.timeIndex];
-  const value = sample.stations[hover.latIndex].visibleCount;
+  const { grid } = result;
+  const timestamp = grid.startMs + hover.timeIndex * grid.stepMs;
+  const value = grid.counts[hover.timeIndex * grid.stationCount + hover.latIndex];
   return (
     <div
       className="pointer-events-none absolute z-10 rounded-md border border-line-strong bg-surface-solid px-2.5 py-1.5 text-xs leading-relaxed text-fg shadow-lg"
@@ -290,9 +308,9 @@ function HeatTooltip({ hover, result }: { hover: HeatHover; result: GlobalResult
     >
       <div className="font-semibold">{formatLatitude(result.latitudes[hover.latIndex])}</div>
       <div>
-        {formatUtcHHMM(sample.timestamp)} UTC（{BUCKET_MINUTES} 分平均）
+        {new Date(timestamp).toISOString().slice(11, 19)} UTC
       </div>
-      <div>平均可視数: {formatNumber(value, 2)} 機</div>
+      <div>可視衛星数 {value} 機</div>
     </div>
   );
 }
