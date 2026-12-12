@@ -1,5 +1,7 @@
 # UI/UX レビュー：衛星の姿勢・近接カメラ・電力解析の連携
 
+> 以下はレビュー当時の記録です。v0.3.0 の操作は[メニューの使い方](README.ja.md#メニューの使い方)と[姿勢・機体の設定](satellite-attitude.md#ui)を参照してください。
+
 > **状態: 実装済み（実装後レビュー 2 回目の指摘を反映、§7）。** Phase 3（衛星の姿勢）の設計案に対する UI/UX レビューの指摘と決定事項の記録。形式は [ui-ux-review-display-comm.md](ui-ux-review-display-comm.md) に合わせる。
 
 対象: 通信タブ（`CommTab.tsx`）、表示タブ（`OptionTab.tsx`）、衛星カード（`SatelliteInfo.tsx`）、解析 › 日照・電力（`SolarImpactAnalysis.tsx`）、地上局アクセス設計、3D シーン（`visualization.ts`、`trajectory/renderer.ts`）。

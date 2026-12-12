@@ -48,8 +48,7 @@ Tests: `tests/tour.test.ts`. The tests also validate every tour listed in
   it. The id is looked up in `public/demos/index.json`; URLs are never built
   from the query string. 終了 removes the parameter, so a reload does not
   restart the tour.
-- **表示 tab → 「デモ（解説付き再生）」**: demos are an extra, not a core
-  feature, so this is the LAST section of the tab and collapsed by default.
+- **表示 → ビュー → デモ（解説付き再生）** is below 保存したビュー and collapsed by default.
   It lists `public/demos/index.json` as compact rows (title, date · 約n分, a
   small 「再生」 button; the description is the row tooltip), newest first,
   grouped by `category` when there is more than one, with a filter box once

@@ -1,5 +1,7 @@
 # UI/UX レビュー：3Dモデルライブラリ（読み込みダイアログ）
 
+> 以下はレビュー当時の記録です。v0.3.0 の操作は[メニューの使い方](README.ja.md#メニューの使い方)と[姿勢・機体の設定](satellite-attitude.md#ui)を参照してください。
+
 > **状態: 対応済み（記録として保管）。** 初版（表示タブ「3Dモデル」・読み込み／編集ダイアログ）に対するレビューの指摘と、その対応。
 > 実装: `src/components/ui/ModelImportDialog.tsx`、`ModelPreview.tsx`、`ModelLibrarySection.tsx`、`src/lib/modelLibrary/`。
 > 設計は [trajectory-layer.md › Model library](trajectory-layer.md#model-library-srclibmodellibrary)、

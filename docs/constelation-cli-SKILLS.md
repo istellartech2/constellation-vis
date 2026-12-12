@@ -24,12 +24,23 @@ Use the generated script at `dist/constelation-cli` with Bun ≥ 1.4.4 installed
 For source-mode iteration, use:
 
 ```bash
-bun run cli -- analyze <scenario.toml>
+bun run cli -- analyze tests/transporter-tokyo-tsukuba.toml --summary-only
 ```
+
+The distribution includes `dist/example-scenario.toml`. Check the executable and run that example with:
+
+```bash
+dist/constelation-cli --version
+dist/constelation-cli analyze dist/example-scenario.toml --summary-only
+```
+
+The JSON field `generator.version` follows `package.json`. The independent `schemaVersion` is 1 in v0.3.0.
 
 ## Prepare a scenario
 
-Use TOML for input. Include one `[analysis]` table, at least one `[[satellites]]` entry or `[[constellation.shells]]`, and at least one ground station of each `kind`.
+Save the example below as `scenario.toml`. Include one `[analysis]` table, at least one `[[satellites]]` or `[[constellation.shells]]` entry, and at least one ground station of each `kind`.
+
+To adapt `settings.toml` from the Web editor, move its trailing `startTime` into a new `[analysis]` table. Set `kind = "service"` or `kind = "feeder"` in each `[[groundstations]]` entry. Give each terminal a unique `id` if names repeat.
 
 ```toml
 [analysis]
@@ -73,6 +84,8 @@ minElevationDeg = 10
 uplinkFrequencyHz = 30000000000
 downlinkFrequencyHz = 20000000000
 ```
+
+The defaults are 24 hours, a 10-second step and a 0.1-second event tolerance. The tolerance must be positive and at most the step size.
 
 Use `type = "tle"` with `line1` and `line2` instead of element fields when TLE input is available. Keep all times in UTC and all frequencies in Hz.
 

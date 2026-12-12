@@ -6,9 +6,9 @@
 
 | ツール | 解析タブの場所 | 実装 | テスト |
 | --- | --- | --- | --- |
-| 軌道計算機 | 軌道・電力 › 軌道計算機 | `src/lib/orbitalCalculator/core.ts`、`registry.ts`、`src/components/analysis/OrbitalCalculator.tsx` | `tests/orbitalCalculator.test.ts` |
+| 軌道計算機 | 設計案の比較・概算 › 軌道計算機 | `src/lib/orbitalCalculator/core.ts`、`registry.ts`、`src/components/analysis/OrbitalCalculator.tsx` | `tests/orbitalCalculator.test.ts` |
 | RF 回線設計 | 通信・カバー範囲 › RF回線設計（簡易解析） | `src/lib/linkBudget.ts`、`src/components/analysis/LinkBudgetAnalysis.tsx` | `tests/linkBudget.test.ts` |
-| 近接接近評価 | 軌道・電力 › 近接接近評価 | `src/lib/conjunction.ts`、`src/components/analysis/ConjunctionAnalysis.tsx` | `tests/conjunction.test.ts` |
+| 近接接近評価 | 軌道・電力・接近 › 近接接近評価 | `src/lib/conjunction.ts`、`src/components/analysis/ConjunctionAnalysis.tsx` | `tests/conjunction.test.ts` |
 | OEL 出力との照合（3 ツール共通） | — | `tests/generate_oel_reference_data.py`、`tests/oel_reference_data.json` | `tests/oelReference.test.ts` |
 
 ---
@@ -48,8 +48,7 @@ g0 = 9.80665 m/s²、恒星日 86164.0905 s、回帰年 365.2422 日。
 
 ## 2. RF 回線設計
 
-1 衛星 × 1 地上局の回線を 24 時間・10 秒刻みで評価する。伝搬は SGP4、可視判定は地上局アクセス設計と同じ
-`passesVisibilityCriteria`（最低仰角は解析内で上書き可、既定は地上局の設定値）。
+「RF回線設計（簡易解析）」では、1 衛星 × 1 地上局について 24 時間を 10 秒刻みで評価する。回線の成立時間とデータ量は設定条件での見積もりで、アンテナ利得は一定とする。衛星位置は SGP4 で計算し、地上局側の可視条件を `passesVisibilityCriteria` で判定する。最低仰角は局の設定値を初期値とし、解析内で変更できる。地上局アクセス設計で衛星の視野を有効にしていても、この簡易解析では視野・姿勢を使わない。
 
 ### 2.1 回線式（OEL `free_space_link_ledger` と同じ順序）
 

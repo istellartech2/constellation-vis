@@ -1,6 +1,6 @@
 # 衛星コンステレーション／通信解析 — 実装まとめ
 
-衛星位置の計算は `satellite.js` の **SGP4/SDP4** を使う。その位置からアクセス・通信経路・日照を評価する。軌道を決める設計計算と、長期の高度低下を見積もる寿命計算はそれぞれ別の役割を持つ。
+シナリオの衛星位置を解析する際は `satellite.js` の **SGP4/SDP4** を使う。その位置からアクセス・通信経路・日照を評価する。軌道を決める設計計算と、長期の高度低下を見積もる寿命計算はそれぞれ別の役割を持つ。
 
 初めて読む場合は、[計算の概要](how-it-works.md)から始めてほしい。本ドキュメントは、各機能の式・単位・既定値・実装箇所を調べるための詳細リファレンスである。
 
@@ -89,7 +89,7 @@ Z_scene = -Y_eci / R_equator
 
 ### 2.1 位置伝播と別モデルの区別
 
-衛星位置の高忠実度数値積分器は存在しない。描画・アクセス・リンク・設計の詳細検証は `satellite.js` の SGP4/SDP4 で行う。設計の粗スクリーニングには円 Kepler 運動、自然減衰にはレートのオイラー積分を使う。摂動（§8）は**別建ての解析的レートモデル**であり、伝播そのものには寄与しない。
+衛星位置の高忠実度数値積分器は存在しない。通常のシナリオ描画・アクセス・リンク・設計の詳細検証は `satellite.js` の SGP4/SDP4 で行う。表示レイヤーと 20,000 機を超えるシナリオの描画は §2.3 直後の大規模表示を参照。CSV・OEM の[時系列軌道](trajectory-layer.md)は入力点を補間して再生する。設計の粗スクリーニングには円 Kepler 運動、自然減衰にはレートのオイラー積分を使う。摂動（§8）は**別建ての解析的レートモデル**であり、伝播そのものには寄与しない。
 
 #### v7 移行と伝播性能（2026-10-30）
 
@@ -210,7 +210,7 @@ offNadir  = acos( clamp( nadir_hat . toStation_hat, -1, 1 ) )
 
 ### 3.1.1 衛星 FOV（局アクセス解析で任意に追加）
 
-`StationAccessAnalysis.tsx` の「衛星の視野」条件は既定 OFF。ON のときだけ、通信タブ › 衛星の姿勢とセンサの半角・進行方向／横方向への取付角を `SatelliteFovCriteria` として、姿勢を `FovAttitude`（設定＋シナリオの地上局）として渡し、局の条件に AND する。姿勢は FOV が OFF のときは結果に影響しない。
+`StationAccessAnalysis.tsx` の「衛星の視野」条件は既定 OFF。ON のときだけ、通信 › 姿勢・センサ › 衛星の姿勢とセンサの半角・進行方向／横方向への取付角を `SatelliteFovCriteria` として、姿勢を `FovAttitude`（設定＋シナリオの地上局）として渡し、局の条件に AND する。姿勢は FOV が OFF のときは結果に影響しない。
 
 ```
 b = computeSensorDirectionEci(r, v, alongTrackDeg, crossTrackDeg)
@@ -277,6 +277,10 @@ computeAccessGrid(全衛星, 181局, startTime, 24 h, 10 s)    # Worker 内、§
   -> ヒートマップは表示範囲の各画素に入るサンプルを平均し、拡大時は 10 s ごとの値を表示
   -> カーソル位置の値と CSV は常に 10 s ごとの整数カウント
 ```
+
+「解析」→「通信・カバー範囲」→「全球アクセス設計」の左図をタップすると、選択時刻を中心に 1 時間、次に 10 分の範囲を表示する。「24時間に戻す」で全期間に戻る。拡大時に衛星位置を再計算せず、`accessHeatmap.ts` が元のカウント配列から表示範囲を描き直す。右図と「可用率CSV」は拡大範囲によらず 24 時間の統計を示す。
+
+「結果を保存」の時系列 CSV は `Time`（UTC の時分秒）、`Timestamp`（Unix 時間のミリ秒）、南緯 90° から北緯 90° までの 181 列で構成する。v0.3.0 は両端を含む 8,641 行。従来の 2 分平均に戻す手順は[リリースノート](releasing.md#v030)を参照。
 
 24 h は太陽日であり、恒星日（約 86164 s）とは異なる。衛星も同時に運動するため、単一経線の時系列を全経度の同時評価と同一視できない。これは選択した経線の緯度別アクセスであり、全球の面積平均や最悪地点の可用性を保証しない。
 
@@ -409,7 +413,7 @@ endToEnd      = intersect( service, feeder )    # 同時に両方繋がってい
 
 ### 6.4 出力スキーマ
 
-`LinkDutyAnalysisResult`（`schemaVersion: 1`、`generator.name: "constelation-cli"`、`generator.version` は `package.json` のバージョン）。`analysis` ブロックにモデル規約が入る（§5.2）。`satellites[].{duty, links, contactWindows}` と、時刻ごとの `samples`（`includeSamples: false` / CLI の `--summary-only` で省略可）、`warnings`。
+`LinkDutyAnalysisResult`（`schemaVersion: 1`、`generator.name: "constelation-cli"`、`generator.version` は `package.json` のバージョン）。`analysis` ブロックにモデル規約が入る（§5.2）。`satellites[].{duty, links, contactWindows}` と、時刻ごとの `samples`（`includeSamples: false` または CLI の `--summary-only` では空配列）、`warnings`。
 
 CLI からの使い方は [constelation-cli-SKILLS.md](constelation-cli-SKILLS.md) を参照。
 
@@ -612,10 +616,13 @@ ISL の `gridPattern` トポロジと、シェル別リンクモデルの解決�
 
 ## 12. 実行基盤
 
+3D シーンの起点は `src/lib/visualization.ts`。地球の描画は `earthLayer.ts`、地上局とリンク線は `groundStationLayer.ts`、衛星の視野は `fovLayer.ts`、地上軌跡は `groundTrack.ts`、近接時の衛星軌道は `closeUpOrbit.ts` が担当する。投影と画面サイズは `cameraViewport.ts`、衛星の地球中心・後方追跡カメラは `satelliteFollowCamera.ts`、時刻の進行は `simulationClock.ts` を参照。
+
 | 経路 | エントリ | 中身 |
 | --- | --- | --- |
-| ブラウザ描画ループ | `src/lib/visualization.ts`, `src/components/useSatelliteScene.ts` | 毎フレーム SGP4。Three.js リソースは `useSatelliteScene` の cleanup で dispose する |
+| ブラウザ描画ループ | `src/lib/visualization.ts`, `src/components/useSatelliteScene.ts` | 通常の衛星は SGP4、大規模表示は GPU の J2 モデル。シーン破棄時に各描画レイヤーのリソースを解放する |
 | 地上局／全球アクセス解析 | `src/workers/accessGridWorker.ts` | TOML パース + `accessGrid.ts`（§4.1）。進捗を 100 ms ごとに通知、UI（`useAccessGridJob.ts`）は `terminate()` で中断 |
+| コンステレーション設計比較 | `src/workers/comparisonWorker.ts` | [比較条件](constellation-comparison.md)を共通にして各案のアクセスを評価 |
 | ISL 経路探索 | `src/workers/islRoutingWorker.ts` | `init` / `configure` / `compute` / `sweep`。`propagateAll` のバッファを init 間で再利用 |
 | ミッション設計 | `src/workers/constellationDesignWorker.ts` | `enumerate → screen → verify` を丸ごとオフスレッド。キャンセルメッセージはなく `terminate()` で中断 |
 | CLI | `src/cli/main.ts`（`bun run cli` / `bun run build:cli`） | `analyzeLinkDuty` のみ。`--format json\|csv`, `--summary-only`, `--duration-hours`, `--step-seconds` |
@@ -650,8 +657,9 @@ Worker 越しに渡すものはすべて structured-clone 可能なプレーン�
 | --- | --- | --- |
 | 可視性サンプル刻み | 10 s | `visibility.ts` |
 | `visibilityStats` 窓 | 12 h | `visibility.ts` |
-| 局／全球アクセス窓 | 24 h | `visibility.ts`, `GlobalAccessAnalysis.tsx` |
-| 表示平均化 | 6 点 = 1 分 | `averageVisibilityData` |
+| 局／全球アクセス画面 | 24 h / 10 s | `StationAccessAnalysis.tsx`, `GlobalAccessAnalysis.tsx` |
+| 全球アクセスの表示 | 画素単位で平均、拡大時は 10 s ごとの値 | `accessHeatmap.ts` |
+| 平均化関数の既定（上記 2 画面では未使用） | 6 点 | `averageVisibilityData` |
 | 最低仰角（criteria 既定） | 0 deg | `normalizeVisibilityCriteria` |
 | 最低仰角（全球アクセス UI 初期値） | 30 deg | `GlobalAccessAnalysis.tsx` |
 | 最大オフナディア（既定） | +Infinity | `normalizeVisibilityCriteria` |
@@ -688,7 +696,7 @@ Worker 越しに渡すものはすべて structured-clone 可能なプレーン�
 
 | 対象 | 結果に含まれないもの・解釈の注意 | 詳細 |
 | --- | --- | --- |
-| 地上リンク | 局アクセス・リンク幾何・デューティは RF リンクバジェットを含まない。回線バジェット（EIRP、G/T、自由空間・大気ガス・降雨損失、Eb/N0 マージン）は「RF回線設計」で 1 衛星 × 1 局ずつ評価する。変調・符号化の詳細、干渉、容量・ビーム割当・ハンドオーバは評価しない | §5・§6・[ミッション解析ツール](mission-analysis-tools.md#2-rf-回線設計) |
+| 地上リンク | 局アクセス・リンク幾何・デューティは RF リンクバジェットを含まない。回線バジェット（EIRP、G/T、自由空間・大気ガス・降雨損失、Eb/N0 マージン）は「RF回線設計（簡易解析）」で 1 衛星 × 1 局ずつ評価する。変調・符号化の詳細、干渉、容量・ビーム割当・ハンドオーバは評価しない | §5・§6・[ミッション解析ツール](mission-analysis-tools.md#2-rf-回線設計) |
 | 衛星間の接近 | 「近接接近評価」は SGP4 による TCA と、RIC 対角 1σ の 2D Pc。運用の共分散（CDM）・長時間遭遇・回避噴射計画は扱わない | [ミッション解析ツール](mission-analysis-tools.md#3-近接接近評価) |
 | 距離・Doppler | 真空中の幾何遅延と一次 Doppler。大気屈折、機器遅延、相対論補正、Doppler レートは含まない | §5 |
 | 可用性 | 有限サンプルの評価。局アクセスは 1 機以上、設計は指定 fold 以上を数える。「全球アクセス」は単一経線 | §3・§4・[設計指標](constellation-design.md#availability-metrics) |
@@ -715,6 +723,8 @@ RGT/J2 補正と J3 は [RGT §4.1](RGTorbit.md#implemented-rates)・[摂動モ�
 | `src/lib/satelliteDerivedInfo.ts` | `getSatelliteDerivedInfo`, `isInEarthShadow` | `src/lib/satelliteDerivedInfo.test.ts` |
 | `src/lib/visibility.ts` | `passesVisibilityCriteria`, `visibilityStats`, `calculateStationAccessData`, `calculateAvailabilityMetrics`, `generateVisibilityReport` | `tests/visibility-criteria.test.ts` |
 | `src/lib/accessGrid.ts` | `computeAccessGrid`, `gridStationCounts`, `gridToSamples` | `tests/accessGrid.test.ts`（`calculateStationAccessData` との照合） |
+| `src/components/analysis/utils/accessHeatmap.ts` | `heatColumns`, `heatZoomRange`, `heatRenderer` | `tests/accessHeatmap.test.ts` |
+| `src/lib/closeUpOrbit.ts` | `CloseUpOrbit.update`（[近接時の曲線補間](trajectory-layer.md)） | `tests/closeUpOrbit.test.ts` |
 | `src/lib/linkGeometry.ts` | `calculateLinkGeometry` | `tests/linkGeometry.test.ts` |
 | `src/lib/linkDutyAnalysis.ts` | `analyzeLinkDuty` | `tests/linkDutyAnalysis.test.ts` |
 | `src/cli/main.ts`, `scenarioParser.ts` | `parseCliArguments`, `loadScenario` | `tests/cli.test.ts`, `tests/scenarioParser.test.ts` |

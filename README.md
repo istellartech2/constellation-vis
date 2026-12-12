@@ -11,7 +11,7 @@ Design satellite constellations, explore their orbits in 3D, and evaluate how th
 - **Analyze a mission** — evaluate ground access, RF link budgets, satellite-to-satellite routes, close approaches and collision probability, orbital lifetime, propellant, and power, or run quick orbital-mechanics calculations.
 - **Work with your tools** — save scenarios as TOML, run ground-link analysis from the CLI, or connect an AI to a temporary session.
 
-Satellite positions use `satellite.js` SGP4/SDP4. Access and link results describe geometric opportunities; the separate RF link-budget analysis estimates Eb/N0 margins for one satellite and station at a time. None of them is an operating schedule. See the [calculation overview](docs/how-it-works.md) for model assumptions and limitations.
+Scenario orbit propagation uses `satellite.js` SGP4/SDP4. Catalog layers and scenarios above 20,000 satellites use a GPU approximation for display. Imported trajectory tracks use the supplied samples. Ground access and routing describe geometric opportunities. The simplified RF link budget estimates Eb/N0 margins for one satellite and one station at a time. None of them is an operating schedule. See the [calculation overview](docs/how-it-works.md) for model assumptions and limitations.
 
 ## Get started
 
@@ -34,7 +34,8 @@ bun run build:cli  # Bun-powered CLI in dist/
 ## Learn more
 
 - [Calculation overview](docs/how-it-works.md) · [Models and implementation](docs/analysis-implementation.md)
-- [Scenario comparison](docs/constellation-comparison.md)
+- [Scenario comparison](docs/constellation-comparison.md) · [Satellite attitude](docs/satellite-attitude.md) · [Trajectory playback and 3D models](docs/trajectory-layer.md) · [Guided tours](docs/guided-tours.md)
+- [ITU filings](docs/filings-import.md) · [Synthetic catalogs](docs/synthetic-catalogs.md)
 - [Constellation patterns](docs/constellation-patterns.md) · [Mission-driven design](docs/constellation-design.md) · [ISL routing](docs/isl-routing.md)
 - [Mission analysis tools](docs/mission-analysis-tools.md) (orbital calculator, RF link budget, conjunctions)
 - [CLI guide](docs/constelation-cli-SKILLS.md) · [AI session API](public/ai-api.md) · [Deployment](docs/deployment.md)

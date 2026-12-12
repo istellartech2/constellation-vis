@@ -404,7 +404,7 @@ share one depth range.
   the camera holder: Earth-fixed for a track, the satellite's LVLH frame
   (+X along-track, +Y radial) in 近接, so the satellite sits still and the
   Earth turns below; the 近接 model is drawn with the satellite's own
-  resolved attitude (global 通信タブ setting plus any shell / satellite
+  resolved attitude (global 通信 → 姿勢・センサ setting plus any shell / satellite
   override, `attitude/resolve.ts`). For tracks: scene param
   `trajectoryFollowId` (applied in the constructor and live, so it survives
   rebuilds) with `onTrajectoryFollowEnd` when the scene drops it (track
@@ -419,12 +419,17 @@ share one depth range.
   their dashed boresights), ground-station link lines and the ISL path sit
   at that origin with vertices / instance translations written relative to
   it in float64, so three.js forms their model-view matrices in float64 and
-  the selected cone's apex is exactly the model centre. The global orbit line
-  (1-minute chords, sagging up to ~4 km in LEO) is hidden within ±15 min of
-  now (geometry groups) and replaced by a dense segment propagated every
-  frame (a vertex exactly at now, steps 1 s growing ×1.15 to 60 s, ends on
-  the global line's own vertices), re-based the same way. Outside 近接 the
-  origin is (0, 0, 0) and nothing changes.
+  the selected cone's apex is exactly the model centre. The regular orbit line
+  covers two periods ahead at one-minute intervals (capped at two days).
+  In 近接, [CloseUpOrbit](../src/lib/closeUpOrbit.ts) replaces that entire
+  line with one period centred on the current time. The model is the
+  central point. Each side uses 128 samples spaced quadratically in time,
+  closest together near the satellite. Cubic Hermite interpolation uses
+  the endpoint velocities to draw 8–32 segments per interval, falling back
+  to a straight segment if velocity is unavailable. Missing positions break
+  the line. Distant sections fade as the camera approaches the satellite
+  to soften the apparent turn near the vanishing point. This interpolation
+  affects only the drawn line. Outside 近接 the origin is (0, 0, 0).
   **Ground clearance (every camera mode, `src/lib/cameraClearance.ts`).**
   After the controls / ride / follow update and before aiming and drawing,
   the camera's radial height above the drawn ellipsoid (unit sphere scaled
@@ -472,7 +477,7 @@ share one depth range.
     e.g. to the middle of a stacked rocket), `includeId` (a second track kept
     in frame: target = midpoint, distance never below what fits both) and
     `transitionS` (easing time constant, 0 = cut).
-- **Panel** (表示 → 軌道データ): per track "▶ 開始から" (seek to first sample −
+- **Panel** (表示 → 軌道・KML → 軌道データ（時系列）): per track "▶ 開始から" (seek to first sample −
   5 s, follow, 1×, play), "追従" toggle, "全体" (overview, ends follow), model
   selector (built-ins, model-library models, 「モデルを読み込む…」 which opens
 the import dialog with rocket defaults — origin 底面, nose = longest axis — and

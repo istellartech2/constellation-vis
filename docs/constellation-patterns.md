@@ -1,6 +1,6 @@
 # コンステレーション設計方式 — リファレンス
 
-「コンステレーション編集」ダイアログの各シェルは、6 つの設計方式(パターン)のいずれかで定義できる: **Walker Delta / Walker Star / Streets of Coverage / Flower / Lattice Flower(2D-LFC) / Necklace Flower**。本ドキュメントは各方式の意味・入力・数式・派生値・バリデーションと、方式を跨いで共通する仕組み(RGT ヘルパー、ISL の `planeSizes`/`wrapPlanes`)をまとめたリファレンスである。
+「シナリオ」→「コンステレーション」で開くダイアログの各シェルは、6 つの設計方式(パターン)のいずれかで定義できる: **Walker Delta / Walker Star / Streets of Coverage / Flower / Lattice Flower(2D-LFC) / Necklace Flower**。本ドキュメントは各方式の意味・入力・数式・派生値・バリデーションと、方式を跨いで共通する仕組み(RGT ヘルパー、ISL の `planeSizes`/`wrapPlanes`)をまとめたリファレンスである。
 
 実装は `src/lib/constellationPatterns/` にあり、各方式は同じ `PatternGenerator` インターフェース(`plan` / `derive` / `validate`)を実装して `registry.ts` の `PATTERN_REGISTRY` に登録されている。TOML キーの一覧は `fields.ts` の `FIELD_REGISTRY` から各フィールドの TypeScript 型を導出する。両パーサ(`tomlParsers.ts` / `constellationSerializer.ts`)・バリデーション・エディタ UI がここを読む。
 
@@ -451,7 +451,7 @@ nec_shift = 2
 
 RGT(Repeat Ground Track、反復地上軌跡)は独立した設計方式ではなく、**全方式に横断的に使える制約ヘルパー**として提供される(`src/lib/rgt.ts`、理論と手順の詳細は `docs/RGTorbit.md`)。
 
-- `rgt_repeat_orbits` / `rgt_repeat_days` は全パターンで書き込み可能な**メモ用**フィールド(informational)で、生成される衛星要素そのものには影響しない。エディタの「RGT条件」ボタンが平均軌道要素を埋めるのに使う。
+- `rgt_repeat_orbits` / `rgt_repeat_days` は全パターンで書き込み可能な**メモ用**フィールド(informational)で、生成される衛星要素そのものには影響しない。「RGT 条件（回帰軌道）」の「RGT比を適用」で、指定した比から高度または傾斜角を計算する。
 - Flower Constellation だけは RGT 条件がハードな設計制約になる: 半長軸がユーザー入力ではなく `solveAltitudeFromInclinationAndRatio(高度, 傾斜角, Np, Nd, e)` で解かれた値になる(§5)。
 - ミッション設計エンジン(`docs/constellation-design.md`)でも RGT を有効にすると、自由な高度グリッドの代わりに、その傾斜角で現在の RGT 近似式を満たす離散高度だけが候補になる。SGP4 での閉鎖保証ではない。
 
@@ -523,7 +523,7 @@ RGT(Repeat Ground Track、反復地上軌跡)は独立した設計方式では�
 
 ### シェルの姿勢(`attitude_*`)
 
-省略したキーは通信タブ › 衛星の姿勢とセンサの全体設定に従う。同じキーは `[[satellites]]` の各エントリにも書ける(編隊エントリのキーは deputy 全機に適用)。解決規則は `src/lib/attitude/resolve.ts`:
+省略したキーは通信 › 姿勢・センサ › 衛星の姿勢とセンサの全体設定に従う。同じキーは `[[satellites]]` の各エントリにも書ける(編隊エントリのキーは deputy 全機に適用)。解決規則は `src/lib/attitude/resolve.ts`:
 
 - `attitude_mode` を書くと姿勢則を置き換える。`attitude_eclipse_mode` / `attitude_track_station` は書いたものだけが効き(省略 = なし)、局名・赤経赤緯・最大レートは省略すると全体設定の値を使う。
 - `attitude_mode` を書かないときは書いたキーだけ全体設定を上書きする(例: `attitude_track_station = false` で全体設定の通過中指向をこのシェルだけ止める)。
